@@ -74,18 +74,28 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tab[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
 .tab svg{display:none;width:20px;height:20px;flex:0 0 auto}
 main#view{min-width:0}
-/* laptop: sections become a column on the right, content beside it */
+/* sections: a column on the right. Phone: narrow rail (icon + small name). Laptop: wide list */
+.wrap{display:grid;grid-template-columns:70px minmax(0,1fr);column-gap:10px;grid-template-areas:"head head" "nav main" "nav foot";align-items:start}
+header.top{grid-area:head}
+main#view{grid-area:main}
+.foot{grid-area:foot}
+nav.tabs{grid-area:nav;flex-direction:column;gap:2px;overflow-x:hidden;overflow-y:auto;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);max-height:calc(100vh - 16px);margin:14px 0 0;padding:6px 4px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;border:0;border-radius:calc(var(--r)*.6);padding:8px 2px;font-size:11px;line-height:1.25;text-align:center;background:transparent}
+.tab svg{display:block;width:22px;height:22px}
+.tab:hover{background:var(--accent-soft)}
+.tab[aria-current="true"]:hover{background:var(--accent)}
 @media (min-width:1000px){
-  .wrap{max-width:1260px;display:grid;grid-template-columns:240px minmax(0,1fr);column-gap:28px;grid-template-areas:"head head" "nav main" "nav foot";align-items:start}
-  header.top{grid-area:head}
-  main#view{grid-area:main}
-  .foot{grid-area:foot}
-  nav.tabs{grid-area:nav;flex-direction:column;gap:4px;overflow:visible;position:sticky;top:calc(env(safe-area-inset-top,0px) + 14px);margin:16px 0 0;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
-  .tab{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:calc(var(--r)*.6);padding:11px 14px;font-size:15.5px;text-align:start;background:transparent}
-  .tab:hover{background:var(--accent-soft)}
-  .tab[aria-current="true"]:hover{background:var(--accent)}
-  .tab svg{display:block}
+  .wrap{max-width:1260px;grid-template-columns:240px minmax(0,1fr);column-gap:28px}
+  nav.tabs{gap:4px;overflow:visible;max-height:none;top:calc(env(safe-area-inset-top,0px) + 14px);margin-top:16px;padding:10px}
+  .tab{flex-direction:row;gap:12px;padding:11px 14px;font-size:15.5px;line-height:1.4;text-align:start}
+  .tab svg{width:20px;height:20px}
 }
+.order{gap:6px}
+.order .orow{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--line);border-radius:calc(var(--r)*.6);background:var(--bg)}
+.order .orow svg{width:20px;height:20px;flex:0 0 auto;color:var(--accent)}
+.order .orow span{flex:1;min-width:0}
+.order .orow .btn{padding:4px 10px;font-size:15px;line-height:1}
+.order .orow .btn:disabled{opacity:.35;cursor:default}
 h2{font-family:var(--f-display);font-weight:700;font-size:23px;margin:20px 0 4px;text-wrap:balance}
 h3{font-family:var(--f-display);font-weight:500;font-size:17px;margin:22px 0 8px}
 .hint{color:var(--muted);font-size:13px;margin:0 0 12px;max-width:62ch}
@@ -172,7 +182,7 @@ const LOOK_KEY='atelier_logy_look_v1';
 const CATS=['أطفال','حريمي بيتي','حريمي خروج','عبايات','فساتين زفاف','فساتين خطوبة','فساتين حفلات'];
 const EXP_TYPES=['إيجار المحل','كهرباء ومياه','مرتبات','نقل بضاعة','شنط وتغليف','دعاية','صيانة','أخرى'];
 const MODES={cash:'كاش',credit:'آجل',inst:'تقسيط'};
-const ALL_TABS=[['home','الرئيسية'],['customers','حسابات العملاء'],['sales','البيع'],['rentals','التأجير'],['purchases','الوارد'],['suppliers','الموردين'],['expenses','المصروفات'],['items','الأصناف'],['log','اللي حصل'],['settings','الشكل والمستخدمين']];
+const ALL_TABS=[['home','الرئيسية'],['sales','البيع'],['customers','حسابات العملاء'],['rentals','التأجير'],['purchases','الوارد'],['suppliers','الموردين'],['expenses','المصروفات'],['items','الأصناف'],['log','اللي حصل'],['settings','الإعدادات']];
 const TAB_ICONS={home:'M3 11l9-7 9 7M5 10v10h14V10',customers:'M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M22 20v-1a4 4 0 0 0-3-3.8M16 4.3a3.5 3.5 0 0 1 0 6.4',
   sales:'M6 7h12l1 14H5L6 7zM9 7a3 3 0 0 1 6 0',rentals:'M9 3h6l-1 5 4 13H6l4-13-1-5z',purchases:'M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10',
   suppliers:'M2 6h11v10H2zM13 9h4l4 4v3h-8M6 19.5a1.5 1.5 0 1 0 0-.01M17 19.5a1.5 1.5 0 1 0 0-.01',expenses:'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6',
@@ -284,7 +294,9 @@ function totals(){
 }
 
 /* ---------- views ---------- */
-const tabsFor=()=>ALL_TABS.filter(([k])=>isMgr()||SELLER_TABS.includes(k));
+const ORDER_KEY='atelier_logy_taborder';
+function tabOrder(){let o=[];try{o=JSON.parse(ls.get(ORDER_KEY))||[]}catch(e){}o=o.filter(k=>ALL_TABS.some(t=>t[0]===k));ALL_TABS.forEach(([k])=>{if(!o.includes(k))o.push(k)});return o}
+const tabsFor=()=>{const o=tabOrder();return ALL_TABS.filter(([k])=>isMgr()||SELLER_TABS.includes(k)).sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]))};
 const periodSeg=()=>`<div class="seg" role="group" aria-label="الفترة"><button data-period="month" aria-pressed="${period==='month'}">الشهر ده</button><button data-period="all" aria-pressed="${period==='all'}">كل الفترة</button></div>`;
 const delBtn=(coll,id)=>isMgr()?`<button class="btn danger" data-del="${coll}:${id}">حذف</button>`:'';
 const payBtn=(coll,r,label='استلام دفعة')=>restOf(coll,r)>0?`<button class="btn pri" data-pay="${coll}:${r.id}">${label}</button>`:'';
@@ -383,11 +395,14 @@ log(){
 },
 settings(){
   const ch=(group,list,cur,extra=()=>'')=>`<div class="chips">${list.map(x=>`<button class="chip" data-look="${group}:${x[0]}" aria-pressed="${cur===x[0]}">${extra(x)}${x[1]}</button>`).join('')}</div>`;
-  return `<h2>الشكل والمستخدمين</h2>
+  return `<h2>الإعدادات</h2>
   <h3>الألوان</h3><div class="panel">${ch('skin',SKINS,look.skin,x=>`<span class="sw" style="background:${x[2]}"></span>`)}</div>
   <h3>شكل الحواف</h3><div class="panel">${ch('shape',SHAPES,look.shape)}</div>
   <h3>خط العناوين</h3><div class="panel">${ch('font',FONTS,look.font,x=>`<span style="font-family:'${x[2]}';font-size:17px">لوجي</span>`)}</div>
   <h3>الوضع</h3><div class="panel">${ch('mode',MODES_UI,look.mode)}</div>
+  <h3>ترتيب الأقسام</h3><p class="hint">حرّك أي قسم لفوق أو لتحت بالأسهم. الترتيب ده بيتحفظ على الجهاز ده.</p>
+  <div class="panel order">${(()=>{const t=tabsFor();return t.map(([k,l],i)=>`<div class="orow">${tabIcon(k)}<span>${l}</span><button class="btn" data-move="${k}:-1" aria-label="لفوق" ${i===0?'disabled':''}>↑</button><button class="btn" data-move="${k}:1" aria-label="لتحت" ${i===t.length-1?'disabled':''}>↓</button></div>`).join('')})()}
+  <div><button class="btn" data-orderreset="1">رجّع الترتيب الأصلي</button></div></div>
   <h3>المستخدمين</h3><p class="hint">المدير بيشوف كل حاجة. البياع بيسجّل بيع وإيجار ومصروف، ومش بيشوف سعر الشراء والمكسب ومش بيقدر يمسح.</p>
   ${REAL?usersReal():usersDemo()}
   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-open="${REAL?'member':'users'}">+ مستخدم جديد</button><button class="btn" data-open="capital">رأس المال: ${money(S.capital)}</button></div>
@@ -820,6 +835,10 @@ document.addEventListener('click',e=>{
   if(d.suppay){const rest=sum(S.purchases.filter(p=>p.supplierId===d.suppay),p=>restOf('purchases',p));openForm('suppay',{amount:rest},d.suppay);return}
   if(d.hand){const r=S.rentals.find(x=>x.id===d.hand);openForm('hand',{amount:restOf('rentals',r),dep:r.deposit},r);return}
   if(d.back){const r=S.rentals.find(x=>x.id===d.back);openForm('back',{dep:r.depIn},r);return}
+  if(d.move){const[k,dir]=d.move.split(':');const vis=tabsFor().map(t=>t[0]);const i=vis.indexOf(k),j=i+(+dir);if(i<0||j<0||j>=vis.length)return;
+    const o=tabOrder();const a=o.indexOf(vis[i]),c=o.indexOf(vis[j]);[o[a],o[c]]=[o[c],o[a]];ls.set(ORDER_KEY,JSON.stringify(o));render();
+    const nb=document.querySelector(`[data-move="${k}:${dir}"]`)||document.querySelector(`[data-move="${k}:${-dir}"]`);nb&&nb.focus();return}
+  if(d.orderreset){ls.set(ORDER_KEY,'');render();toast('رجع الترتيب الأصلي');return}
   if(d.active){const[id,on]=d.active.split(':');SYNC.setActive(id,on==='1');return}
   if(d.deluser){S.users=S.users.filter(u=>u.id!==d.deluser);save();render();return}
   if(d.del){
