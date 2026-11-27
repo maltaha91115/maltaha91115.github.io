@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6efe3">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6efe3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14110d" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -308,6 +310,51 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .receipt .stamp.ok{color:#2f7d55}.receipt .stamp.no{color:#b3412f}
 .receipt .thanks{text-align:center;color:#7a6a55;font-size:12.5px;margin-top:14px;border-top:1px dashed #d9c9a6;padding-top:10px}
 #printArea{display:none}
+/* dark mode: black and gold */
+:root{--hero-bg:linear-gradient(135deg,var(--accent),var(--hero2));--hero-ink:var(--accent-ink);color-scheme:light}
+.kpi.hero{background:var(--hero-bg);color:var(--hero-ink)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]):not([data-mode="light"]){
+  --surface:#1c1814;--ink:#f4ede3;--muted:#b3a693;--line:#352d24;--bg:#100d0a;
+  --hero-bg:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--accent) 34%,transparent),transparent 60%),linear-gradient(135deg,#2b2114,#16120d);--hero-ink:#f6e7c4;
+  --glow:color-mix(in srgb,var(--accent) 16%,transparent);color-scheme:dark}
+:root:not([data-theme="light"]):not([data-mode="light"]) body{background:radial-gradient(900px 420px at 100% -8%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 65%),radial-gradient(700px 380px at -10% 110%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 60%),var(--bg)}
+:root:not([data-theme="light"]):not([data-mode="light"]) .kpi,:root:not([data-theme="light"]):not([data-mode="light"]) .row,:root:not([data-theme="light"]):not([data-mode="light"]) .panel,:root:not([data-theme="light"]):not([data-mode="light"]) .chart,:root:not([data-theme="light"]):not([data-mode="light"]) .bars,:root:not([data-theme="light"]):not([data-mode="light"]) .todo .ti,:root:not([data-theme="light"]):not([data-mode="light"]) nav.tabs{background:linear-gradient(180deg,#221d17,#1a1612);border-color:#2e271f}
+:root:not([data-theme="light"]):not([data-mode="light"]) .kpi.hero{background:var(--hero-bg);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);box-shadow:0 18px 40px -20px color-mix(in srgb,var(--accent) 45%,transparent)}
+:root:not([data-theme="light"]):not([data-mode="light"]) .kpi.hero .v{color:var(--accent)}
+:root:not([data-theme="light"]):not([data-mode="light"]) .kpi.hero::before{border-color:color-mix(in srgb,var(--accent) 12%,transparent)}
+:root:not([data-theme="light"]):not([data-mode="light"]) .brand .latin{background:linear-gradient(100deg,#c99a45,#f6e3b4 50%,#c99a45);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root:not([data-theme="light"]):not([data-mode="light"]) .mark{box-shadow:0 0 0 3px #1c1814,0 0 0 4px color-mix(in srgb,var(--accent) 55%,transparent),0 6px 18px rgba(0,0,0,.5)}
+:root:not([data-theme="light"]):not([data-mode="light"]) .icon-btn,:root:not([data-theme="light"]):not([data-mode="light"]) .btn,:root:not([data-theme="light"]):not([data-mode="light"]) .seg,:root:not([data-theme="light"]):not([data-mode="light"]) .monthnav,:root:not([data-theme="light"]):not([data-mode="light"]) input,:root:not([data-theme="light"]):not([data-mode="light"]) select,:root:not([data-theme="light"]):not([data-mode="light"]) textarea{background:#221d17;border-color:#3a3127}
+:root:not([data-theme="light"]):not([data-mode="light"]) .btn.pri,:root:not([data-theme="light"]):not([data-mode="light"]) .seg button[aria-pressed="true"]{background:linear-gradient(135deg,#e2bd72,#b8893a);color:#1a130a;border-color:transparent}
+:root:not([data-theme="light"]):not([data-mode="light"]) .tab[aria-current="true"],:root:not([data-theme="light"]):not([data-mode="light"]) .tab[aria-current="true"]:hover{background:linear-gradient(135deg,#e2bd72,#b8893a);color:#1a130a}
+:root:not([data-theme="light"]):not([data-mode="light"]) .fab{background:linear-gradient(135deg,#e2bd72,#b8893a);color:#1a130a}
+:root:not([data-theme="light"]):not([data-mode="light"]) .fab.alt{background:rgba(34,29,23,.85);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+:root:not([data-theme="light"]):not([data-mode="light"]) h3::before{background:linear-gradient(#e2bd72,#8a6420)}
+:root:not([data-theme="light"]):not([data-mode="light"]) .sheet{background:#1c1814}
+:root:not([data-theme="light"]):not([data-mode="light"]) #splash{background:#14110d}
+:root:not([data-theme="light"]):not([data-mode="light"]) #splash p{color:#d9b36b}
+}
+:root[data-mode="dark"]{
+  --surface:#1c1814;--ink:#f4ede3;--muted:#b3a693;--line:#352d24;--bg:#100d0a;
+  --hero-bg:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--accent) 34%,transparent),transparent 60%),linear-gradient(135deg,#2b2114,#16120d);--hero-ink:#f6e7c4;
+  --glow:color-mix(in srgb,var(--accent) 16%,transparent);color-scheme:dark}
+:root[data-mode="dark"] body{background:radial-gradient(900px 420px at 100% -8%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 65%),radial-gradient(700px 380px at -10% 110%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 60%),var(--bg)}
+:root[data-mode="dark"] .kpi,:root[data-mode="dark"] .row,:root[data-mode="dark"] .panel,:root[data-mode="dark"] .chart,:root[data-mode="dark"] .bars,:root[data-mode="dark"] .todo .ti,:root[data-mode="dark"] nav.tabs{background:linear-gradient(180deg,#221d17,#1a1612);border-color:#2e271f}
+:root[data-mode="dark"] .kpi.hero{background:var(--hero-bg);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);box-shadow:0 18px 40px -20px color-mix(in srgb,var(--accent) 45%,transparent)}
+:root[data-mode="dark"] .kpi.hero .v{color:var(--accent)}
+:root[data-mode="dark"] .kpi.hero::before{border-color:color-mix(in srgb,var(--accent) 12%,transparent)}
+:root[data-mode="dark"] .brand .latin{background:linear-gradient(100deg,#c99a45,#f6e3b4 50%,#c99a45);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-mode="dark"] .mark{box-shadow:0 0 0 3px #1c1814,0 0 0 4px color-mix(in srgb,var(--accent) 55%,transparent),0 6px 18px rgba(0,0,0,.5)}
+:root[data-mode="dark"] .icon-btn,:root[data-mode="dark"] .btn,:root[data-mode="dark"] .seg,:root[data-mode="dark"] .monthnav,:root[data-mode="dark"] input,:root[data-mode="dark"] select,:root[data-mode="dark"] textarea{background:#221d17;border-color:#3a3127}
+:root[data-mode="dark"] .btn.pri,:root[data-mode="dark"] .seg button[aria-pressed="true"]{background:linear-gradient(135deg,#e2bd72,#b8893a);color:#1a130a;border-color:transparent}
+:root[data-mode="dark"] .tab[aria-current="true"],:root[data-mode="dark"] .tab[aria-current="true"]:hover{background:linear-gradient(135deg,#e2bd72,#b8893a);color:#1a130a}
+:root[data-mode="dark"] .fab{background:linear-gradient(135deg,#e2bd72,#b8893a);color:#1a130a}
+:root[data-mode="dark"] .fab.alt{background:rgba(34,29,23,.85);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+:root[data-mode="dark"] h3::before{background:linear-gradient(#e2bd72,#8a6420)}
+:root[data-mode="dark"] .sheet{background:#1c1814}
+:root[data-mode="dark"] #splash{background:#14110d}
+:root[data-mode="dark"] #splash p{color:#d9b36b}
+
 @media print{
   @page{margin:12mm}
   body{background:#fff!important;color:#000}
@@ -891,7 +938,7 @@ function parseCmd(raw){
   return {type,preset:{itemId:best.id,qty,cost:total??best.cost,paid:paid??''}};
 }
 const APP_URL='https://maltaha91115.github.io';
-const APP_VERSION=10;   // keep equal to the number in sw.js CACHE ('logy-v10')
+const APP_VERSION=11;   // keep equal to the number in sw.js CACHE ('logy-v11')
 function openPerms(id){
   const u=REAL?MEM.find(m=>m.id===id):S.users.find(x=>x.id===id);if(!u)return;const p=normPerms(u.perms);
   $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><form class="sheet" id="frm" aria-label="صلاحيات ${esc(u.name)}"><h2>صلاحيات ${esc(u.name)}</h2>
