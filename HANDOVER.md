@@ -8,7 +8,7 @@
 - **الخطة المتفق عليها (اختيار أ):** التطبيق يتنقل لحساب GitHub جديد باسم أخو المالك، والمالك يبقى Collaborator. وFirebase يبقى على حساب جوجل بتاع الأخ، والمالك مش عضو فيه. المالك يحدّث البرنامج، بس ما يشوفش الداخل والخارج.
 - **مستنيين من الأخ:** (1) اسم حساب GitHub والريبو `<user>.github.io`، وإضافة `ahmed-elbaz84` كـ Collaborator، وتثبيت Claude GitHub App على الريبو. (2) `firebaseConfig` من مشروع Firebase بتاعه، بعد ما يفعّل Email/Password ويعمل Firestore ويحط `firestore.rules` ويضيف الدومين في Authorized domains.
 - **27 نوفمبر:** التطبيق اتنقل هنا على جذر الموقع. نسخة المعاينة القديمة في `ahmed-elbaz84.github.io/logy/` بتحوّل الناس على هنا.
-- **الباقي:** يتحط `FB_CONFIG` في `index.html` أول ما الأخ يبعته، وبعدها يتجرّب على Firebase الحقيقي.
+- **27 نوفمبر 23:30:** الأخ عمل مشروع Firebase `atelier-logy` (Spark المجاني): Email/Password شغال، و`maltaha91115.github.io` في Authorized domains، وFirestore Standard، والـ Rules بتاعة `firestore.rules` اتنشرت. و`FB_CONFIG` اتحط. **الباقي:** الأخ يدوس «جهّز المحل» من اللاب توب، وبعدها نتأكد إن الدخول والمزامنة شغالين على الحقيقي.
 
 ## الملفات
 - `index.html`: البرنامج كله في ملف واحد، ومفيش build.
