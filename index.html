@@ -302,7 +302,13 @@ function totals(){
 /* ---------- views ---------- */
 const ORDER_KEY='atelier_logy_taborder';
 function tabOrder(){let o=[];try{o=JSON.parse(ls.get(ORDER_KEY))||[]}catch(e){}o=o.filter(k=>ALL_TABS.some(t=>t[0]===k));ALL_TABS.forEach(([k])=>{if(!o.includes(k))o.push(k)});return o}
-const tabsFor=()=>{const o=tabOrder();return ALL_TABS.filter(([k])=>isMgr()||SELLER_TABS.includes(k)).sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]))};
+const PERM_TABS=ALL_TABS.filter(([k])=>k!=='settings');
+const PERM_HINT={home:'فيها صافي الربح والخزنة',purchases:'البضاعة الداخلة والدفع للموردين',suppliers:'حسابات الموردين والسداد',log:'كل اللي اتسجل ومين سجّله'};
+const normPerms=p=>({tabs:(p&&Array.isArray(p.tabs))?p.tabs:SELLER_TABS.slice(),cost:!!(p&&p.cost)});
+const myPerms=()=>normPerms(REAL?(SESSION&&SESSION.perms):me().perms);
+const can=k=>isMgr()||(k==='cost'?myPerms().cost:myPerms().tabs.includes(k));
+const permSummary=p=>{p=normPerms(p);return PERM_TABS.filter(([k])=>p.tabs.includes(k)).map(t=>t[1]).join('، ')+(p.cost?' · بيشوف التكلفة والمكسب':'')};
+const tabsFor=()=>{const o=tabOrder();return ALL_TABS.filter(([k])=>k==='settings'||can(k)).sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]))};
 const periodSeg=()=>`<div class="seg" role="group" aria-label="الفترة"><button data-period="month" aria-pressed="${period==='month'}">الشهر ده</button><button data-period="all" aria-pressed="${period==='all'}">كل الفترة</button></div>`;
 const delBtn=(coll,id)=>isMgr()?`<button class="btn danger" data-del="${coll}:${id}">حذف</button>`:'';
 const payBtn=(coll,r,label='استلام دفعة')=>restOf(coll,r)>0?`<button class="btn pri" data-pay="${coll}:${r.id}">${label}</button>`:'';
@@ -353,7 +359,7 @@ sales(){
   return `<h2>البيع</h2>${periodSeg()}<p class="hint">كل بيعة: لمين، بكام، دفع كام والباقي كام.</p>
   <div class="list">${l.length?l.map(x=>{const rest=restOf('sales',x);return `<div class="row"><div><div class="t">${esc(item(x.itemId).name)} × ${x.qty}</div>
   <div class="s">${fmtDate(x.date)} · ${esc(x.customer||'زبون')}${byWho(x)}</div>
-  <div class="s num">دفع ${money(paidOf(x))}${isMgr()?` · مكسب ${money((x.price-x.cost)*x.qty)}`:''}</div></div>
+  <div class="s num">دفع ${money(paidOf(x))}${can('cost')?` · مكسب ${money((x.price-x.cost)*x.qty)}`:''}</div></div>
   <div class="a"><span>${money(x.qty*x.price)}</span>${restPill(rest)}</div><div class="acts">${payBtn('sales',x)}${delBtn('sales',x.id)}</div></div>`}).join(''):empty('مفيش بيع في الفترة دي')}</div>`;
 },
 rentals(){
@@ -386,10 +392,10 @@ expenses(){
 },
 items(){
   const list=S.items.filter(i=>(!itemCat||i.cat===itemCat)&&(!itemQ||i.name.includes(itemQ)));
-  return `<h2>الأصناف والمخزن</h2><p class="hint">الكمية بتتحسب لوحدها من الوارد والمبيع.${isMgr()?'':' (سعر الشراء والمكسب بيظهروا للمدير بس)'}</p>
+  return `<h2>الأصناف والمخزن</h2><p class="hint">الكمية بتتحسب لوحدها من الوارد والمبيع.${can('cost')?'':' (سعر الشراء والمكسب بيظهروا للمدير بس)'}</p>
   <div class="filters"><input id="itemQ" placeholder="دوّر على صنف…" value="${esc(itemQ)}"><select id="itemCat" style="flex:0 1 160px"><option value="">كل الأقسام</option>${CATS.map(c=>`<option ${c===itemCat?'selected':''}>${c}</option>`).join('')}</select></div>
   <div class="list">${list.length?list.map(i=>`<div class="row"><div><div class="t">${esc(i.name)}<span class="pill">${esc(i.cat)}</span></div>
-  ${isMgr()?`<div class="s">المورد: ${esc(sup(i.supplierId).name)}</div><div class="s num">شراء ${money(i.cost)} · بيع ${money(i.price)} · مكسب القطعة <b class="pos">${money(i.price-i.cost)}</b>${i.rent?` · إيجار ${money(i.rent)}`:''}</div>`
+  ${can('cost')?`<div class="s">المورد: ${esc(sup(i.supplierId).name)}</div><div class="s num">شراء ${money(i.cost)} · بيع ${money(i.price)} · مكسب القطعة <b class="pos">${money(i.price-i.cost)}</b>${i.rent?` · إيجار ${money(i.rent)}`:''}</div>`
    :`<div class="s num">بيع ${money(i.price)}${i.rent?` · إيجار ${money(i.rent)}`:''}</div>`}</div>
   <div class="a">${stockPill(i)}</div><div class="acts">${delBtn('items',i.id)}</div></div>`).join(''):empty('مفيش أصناف.')}</div>`;
 },
@@ -409,17 +415,18 @@ settings(){
   <h3>ترتيب الأقسام</h3><p class="hint">حرّك أي قسم لفوق أو لتحت بالأسهم. الترتيب ده بيتحفظ على الجهاز ده.</p>
   <div class="panel order">${(()=>{const t=tabsFor();return t.map(([k,l],i)=>`<div class="orow">${tabIcon(k)}<span>${l}</span><button class="btn" data-move="${k}:-1" aria-label="لفوق" ${i===0?'disabled':''}>↑</button><button class="btn" data-move="${k}:1" aria-label="لتحت" ${i===t.length-1?'disabled':''}>↓</button></div>`).join('')})()}
   <div><button class="btn" data-orderreset="1">رجّع الترتيب الأصلي</button></div></div>
-  <h3>المستخدمين</h3><p class="hint">المدير بيشوف كل حاجة. البياع بيسجّل بيع وإيجار ومصروف، ومش بيشوف سعر الشراء والمكسب ومش بيقدر يمسح.</p>
+  ${isMgr()?`<h3>المستخدمين</h3><p class="hint">المدير بيشوف كل حاجة. لكل بياع دوس <b>الصلاحيات</b> واختار الأقسام اللي يشوفها، وهل يشوف سعر الشراء والمكسب. المسح وإضافة المستخدمين للمدير بس.</p>
   ${REAL?usersReal():usersDemo()}
-  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-open="${REAL?'member':'users'}">+ مستخدم جديد</button><button class="btn" data-open="capital">رأس المال: ${money(S.capital)}</button></div>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-open="${REAL?'member':'users'}">+ مستخدم جديد</button><button class="btn" data-open="capital">رأس المال: ${money(S.capital)}</button></div>`:''}
+  ${appPanel()}
   ${backupPanel()}
   ${REAL?accountPanel():`<h3>بيانات التجربة</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn danger" id="resetBtn">امسح الأمثلة وابدأ من الصفر</button><button class="btn" id="sampleBtn">رجّع بيانات الأمثلة</button></div>`}`;
 }};
-const usersDemo=()=>`<div class="list">${S.users.map(u=>`<div class="row"><div><div class="t">${esc(u.name)}<span class="pill ${u.role==='مدير'?'':'warn'}">${u.role}</span></div><div class="s">${S.log.filter(l=>l.by===u.name).length} عملية متسجلة</div></div><div class="a"></div>
-  <div class="acts">${u.id!==me().id?`<button class="btn danger" data-deluser="${u.id}">حذف</button>`:''}</div></div>`).join('')}</div>`;
+const usersDemo=()=>`<div class="list">${S.users.map(u=>`<div class="row"><div><div class="t">${esc(u.name)}<span class="pill ${u.role==='مدير'?'':'warn'}">${u.role}</span></div><div class="s">${S.log.filter(l=>l.by===u.name).length} عملية متسجلة</div>${u.role==='مدير'?'':`<div class="s">يشوف: ${esc(permSummary(u.perms))}</div>`}</div><div class="a"></div>
+  <div class="acts">${u.role==='مدير'?'':`<button class="btn" data-perms="${u.id}">الصلاحيات</button>`}${u.id!==me().id?`<button class="btn danger" data-deluser="${u.id}">حذف</button>`:''}</div></div>`).join('')}</div>`;
 const usersReal=()=>`<div class="list">${MEM.length?MEM.map(m=>`<div class="row"><div><div class="t">${esc(m.name)}<span class="pill ${m.role==='manager'?'':'warn'}">${m.role==='manager'?'مدير':'بياع'}</span>${m.active?'':'<span class="pill bad">مقفول</span>'}</div>
-  <div class="s">اسم الدخول: <span class="num">${esc(m.username)}</span> · ${S.log.filter(l=>l.uid===m.id).length} عملية</div></div><div class="a"></div>
-  <div class="acts">${m.id!==me().id?`<button class="btn ${m.active?'danger':''}" data-active="${m.id}:${m.active?0:1}">${m.active?'اقفل الحساب':'افتح الحساب'}</button>`:'<span class="pill good">إنت</span>'}</div></div>`).join(''):empty('بيحمّل المستخدمين… (محتاج نت)')}</div>`;
+  <div class="s">اسم الدخول: <span class="num">${esc(m.username)}</span> · ${S.log.filter(l=>l.uid===m.id).length} عملية</div>${m.role==='manager'?'':`<div class="s">يشوف: ${esc(permSummary(m.perms))}</div>`}</div><div class="a"></div>
+  <div class="acts">${m.role==='manager'?'':`<button class="btn" data-perms="${m.id}">الصلاحيات</button>`}${m.id!==me().id?`<button class="btn ${m.active?'danger':''}" data-active="${m.id}:${m.active?0:1}">${m.active?'اقفل الحساب':'افتح الحساب'}</button>`:'<span class="pill good">إنت</span>'}</div></div>`).join(''):empty('بيحمّل المستخدمين… (محتاج نت)')}</div>`;
 function backupPanel(){
   const auto=ls.get(RK+'autobak')==='1';
   return `<h3>نسخة احتياطية على الجهاز</h3><p class="hint">كل البيانات في ملف على الجهاز ده. شغّل الحفظ اليومي على اللاب توب علشان يبقى عندك نسخة كل يوم في فولدر التنزيلات.</p>
@@ -590,6 +597,38 @@ function parseCmd(raw){
   return {type,preset:{itemId:best.id,qty,cost:total??best.cost,paid:paid??''}};
 }
 const APP_URL='https://maltaha91115.github.io';
+const APP_VERSION=9;   // keep equal to the number in sw.js CACHE ('logy-v9')
+function openPerms(id){
+  const u=REAL?MEM.find(m=>m.id===id):S.users.find(x=>x.id===id);if(!u)return;const p=normPerms(u.perms);
+  $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><form class="sheet" id="frm" aria-label="صلاحيات ${esc(u.name)}"><h2>صلاحيات ${esc(u.name)}</h2>
+  <p class="hint">علّم على الأقسام اللي ${esc(u.name)} يشوفها ويسجّل فيها. الإعدادات (الشكل وتغيير الباسورد) بتظهر للكل.</p>
+  <div class="panel">${PERM_TABS.map(([k,l])=>`<label class="check"><input type="checkbox" name="t_${k}" ${p.tabs.includes(k)?'checked':''}> ${l}${PERM_HINT[k]?` <span class="hint" style="margin:0">(${PERM_HINT[k]})</span>`:''}</label>`).join('')}</div>
+  <div class="panel" style="margin-top:10px"><label class="check"><input type="checkbox" name="cost" ${p.cost?'checked':''}> يشوف سعر الشراء والمكسب في البيع والأصناف</label></div>
+  <p class="err" id="err"></p><div class="btns"><button class="btn pri" type="submit">حفظ</button><button type="button" class="btn" data-permall="1">كله</button><button type="button" class="btn" data-permbasic="1">الأساسي بس</button><button type="button" class="btn" id="cancel">إلغاء</button></div></form></div>`;
+  const frm=$('#frm');$('#cancel').onclick=closeForm;$('#bg').onclick=e=>{if(e.target.id==='bg')closeForm()};
+  frm.querySelector('[data-permall]').onclick=()=>frm.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=true);
+  frm.querySelector('[data-permbasic]').onclick=()=>{PERM_TABS.forEach(([k])=>frm.elements['t_'+k].checked=SELLER_TABS.includes(k));frm.elements.cost.checked=false};
+  frm.onsubmit=e=>{e.preventDefault();const perms={tabs:PERM_TABS.map(t=>t[0]).filter(k=>frm.elements['t_'+k].checked),cost:frm.elements.cost.checked};
+    if(!perms.tabs.length){$('#err').textContent='اختار قسم واحد على الأقل';return}
+    const done=()=>{logA(`غيّر صلاحيات ${u.name}: ${permSummary(perms)}`);save();closeForm();render();toast(`اتحفظت صلاحيات ${u.name}`)};
+    if(REAL){$('#err').textContent='لحظة…';SYNC.db.doc('members/'+id).update({perms}).then(()=>{u.perms=perms;done()}).catch(x=>{$('#err').textContent=fbErr(x)})}
+    else{u.perms=perms;done()}};
+}
+const appPanel=()=>`<h3>التطبيق</h3><div class="panel"><div>إنت على الإصدار <b class="num">${APP_VERSION}</b>. التحديثات بتنزل لوحدها أول ما التطبيق يتفتح وفيه نت.</div>
+  <div><button class="btn pri" id="updBtn">حدّث لآخر إصدار</button></div><div id="updMsg" class="hint" style="margin:0"></div></div>`;
+async function latestVersion(){const t=await (await fetch('sw.js?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/logy-v(\d+)/);return m?+m[1]:0}
+async function checkUpdate(manual){
+  const msg=$('#updMsg');if(manual&&msg)msg.textContent='بيدوّر على تحديث…';
+  let v=0;try{v=await latestVersion()}catch(e){if(manual&&msg)msg.textContent='مفيش نت دلوقتي. جرّب تاني لما النت يرجع.';return}
+  if(v>APP_VERSION){
+    if(!manual&&document.querySelector('#sheetRoot .sheet')){toast('فيه تحديث جديد. هيتنزل أول ما تقفل الفورمة، أو من الإعدادات ← حدّث لآخر إصدار');return}
+    try{sessionStorage.setItem('logy_updated',String(v))}catch(e){}
+    try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}
+    location.reload();
+  }else if(manual&&msg)msg.textContent='إنت على آخر إصدار ✓';
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine)checkUpdate(false)});
+setInterval(()=>{if(navigator.onLine)checkUpdate(false)},30*60*1000);
 function openShare(){
   $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-label="مشاركة التطبيق"><h2>مشاركة التطبيق</h2>
   <div class="qrbox"><img src="qr.png" alt="كود QR لفتح أتيليه لوجي" width="260" height="260"><p class="hint" style="margin:0">البياع يصوّر الكود بكاميرا الموبايل، أو يفتح اللينك ده:</p><div class="url" id="shareUrl">${APP_URL}</div></div>
@@ -658,7 +697,7 @@ const SYNC={
     this.unsubs.push(db.doc('members/'+uidMe).onSnapshot(sn=>{
       if(!sn.exists){if(!sn.metadata.fromCache)this.logout('حسابك مش موجود');return}
       const m=sn.data();if(!m.active){this.logout('المدير قفل حسابك على التطبيق');return}
-      if(m.role!==SESSION.role||m.name!==SESSION.name){SESSION.role=m.role;SESSION.name=m.name;ls.set(RK+'session',JSON.stringify(SESSION));this.watchMembers();render()}
+      if(m.role!==SESSION.role||m.name!==SESSION.name||JSON.stringify(m.perms||null)!==JSON.stringify(SESSION.perms||null)){const pc=SESSION.role!=='manager'&&JSON.stringify(m.perms||null)!==JSON.stringify(SESSION.perms||null);SESSION.role=m.role;SESSION.name=m.name;SESSION.perms=m.perms||null;if(pc)toast('المدير غيّر صلاحياتك');ls.set(RK+'session',JSON.stringify(SESSION));this.watchMembers();render()}
     },()=>{}));
     this.watchMembers();
     this.unsubs.push(db.collection('recs').onSnapshot({includeMetadataChanges:true},sn=>{this.chain=this.chain.then(()=>this.onSnap(sn)).catch(e=>console.error(e))},e=>{toast('مشكلة في المزامنة: '+fbErr(e));this.live=false;syncUI()}));
@@ -716,7 +755,7 @@ const SYNC={
     return this.finishLogin(uidMe,m,raw);
   },
   async finishLogin(uidMe,m,rawB64){
-    SESSION={uid:uidMe,name:m.name,role:m.role,username:m.username};
+    SESSION={uid:uidMe,name:m.name,role:m.role,username:m.username,perms:m.perms||null};
     ls.set(RK+'key_'+uidMe,rawB64);ls.set(RK+'session',JSON.stringify(SESSION));
     S=blankShop();this.synced={};ls.set(RK+'synced','{}');ls.set(RK+'cache',JSON.stringify(S));
     this.key=await CR.imp(CR.unb64(rawB64));return true},
@@ -813,6 +852,7 @@ function restoreFrom(file){if(!file)return;const msg=$('#restoreMsg');const fr=n
 
 /* ---------- start ---------- */
 function boot(){
+  try{const uv=sessionStorage.getItem('logy_updated');if(uv){sessionStorage.removeItem('logy_updated');setTimeout(()=>toast('اتحدّث التطبيق لآخر إصدار ('+APP_VERSION+')'),2200)}}catch(e){}
   if(REAL){$('#footNote').textContent='بيانات المحل متشفّرة ومتزامنة بين كل الأجهزة.';
     const m=ls.get(RK+'msg');if(m)ls.set(RK+'msg','');
     if(!SESSION||!ls.get(RK+'key_'+SESSION.uid)){SESSION=null;render();showGate(m);return}
@@ -837,6 +877,7 @@ function render(){
     $('#sampleBtn').onclick=()=>{S=seed();meId='u1';ls.set(KEY+'_me',meId);save();tab='home';render()}}
   const ab=$('#autoBak');if(ab){ab.onchange=()=>{ls.set(RK+'autobak',ab.checked?'1':'0');if(ab.checked)autoBackup(true)};$('#bakNow').onclick=()=>downloadBackup();$('#csvNow').onclick=downloadCSV;
     const rf=$('#restoreFile');if(rf)rf.onchange=()=>restoreFrom(rf.files[0])}
+  const ub=$('#updBtn');if(ub)ub.onclick=()=>checkUpdate(true);
   const lo=$('#logoutBtn');if(lo)lo.onclick=()=>{if(!lo.classList.contains('armed')){lo.classList.add('armed');lo.textContent=SYNC.pending?'فيه حاجات لسه ما اترفعتش! دوس تاني للخروج':'متأكد؟ دوس تاني';return}SYNC.logout()};
   const sc=$('#showCode');if(sc)sc.onclick=async()=>{$('#codeBox').innerHTML=`<p class="hint">الكود ده بيفتح بيانات المحل لو المدير نسي الباسورد. اكتبه في ورقة وشيله في مكان أمان، وما تبعتهوش لحد.</p><div class="code">${esc(await SYNC.recoveryCode())}</div>`};
 }
@@ -855,6 +896,7 @@ document.addEventListener('click',e=>{
     const o=tabOrder();const a=o.indexOf(vis[i]),c=o.indexOf(vis[j]);[o[a],o[c]]=[o[c],o[a]];ls.set(ORDER_KEY,JSON.stringify(o));render();
     const nb=document.querySelector(`[data-move="${k}:${dir}"]`)||document.querySelector(`[data-move="${k}:${-dir}"]`);nb&&nb.focus();return}
   if(d.orderreset){ls.set(ORDER_KEY,'');render();toast('رجع الترتيب الأصلي');return}
+  if(d.perms){openPerms(d.perms);return}
   if(d.active){const[id,on]=d.active.split(':');SYNC.setActive(id,on==='1');return}
   if(d.deluser){S.users=S.users.filter(u=>u.id!==d.deluser);save();render();return}
   if(d.del){
