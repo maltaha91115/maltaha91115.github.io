@@ -64,6 +64,12 @@ header.top{padding-block:16px 6px;display:flex;align-items:center;justify-conten
 @media (prefers-reduced-motion:no-preference){#splash img{animation:glow 1.4s ease-out}@keyframes glow{from{transform:scale(.92);opacity:0}}}
 .brand .ar{font-size:12px;color:var(--muted)}
 .who{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.share-btn{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--accent);border-color:var(--accent);padding:5px 12px}
+.share-btn svg{width:16px;height:16px}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.qrbox img{width:min(260px,70vw);height:auto;border-radius:12px;border:1px solid var(--line);background:#fff;padding:6px}
+.qrbox .url{font-size:17px;font-weight:700;direction:ltr;color:var(--accent);word-break:break-all}
 .who select{width:auto;padding:4px 8px;font-size:13px}
 .sync{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--good-soft);color:var(--good)}
 .sync.off{background:var(--warn-soft);color:var(--warn)}
@@ -167,7 +173,7 @@ input,select,textarea{font:inherit;font-size:15px;width:100%;padding:9px 10px;bo
 <div class="wrap">
   <header class="top">
     <div class="brand-row"><img class="mark" src="logo-round.png" alt="" width="52" height="52"><div class="brand"><span class="latin">Atelier Logy</span><span class="ar">أتيليه لوجي · فساتين · عبايات · حريمي · أطفال</span></div></div>
-    <div class="who"><span id="sync" class="sync">أونلاين</span><span id="demoWho"><label for="meSel">شغال دلوقتي:</label><select id="meSel"></select></span><span id="realWho" hidden></span></div>
+    <div class="who"><button class="btn share-btn" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>مشاركة</button><span id="sync" class="sync">أونلاين</span><span id="demoWho"><label for="meSel">شغال دلوقتي:</label><select id="meSel"></select></span><span id="realWho" hidden></span></div>
   </header>
   <nav class="tabs" id="tabs"></nav>
   <main id="view"></main>
@@ -583,6 +589,16 @@ function parseCmd(raw){
   if(type==='sales')return {type,preset:{itemId:best.id,customer,qty,price:total??best.price,paid:paid??''}};
   return {type,preset:{itemId:best.id,qty,cost:total??best.cost,paid:paid??''}};
 }
+const APP_URL='https://maltaha91115.github.io';
+function openShare(){
+  $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-label="مشاركة التطبيق"><h2>مشاركة التطبيق</h2>
+  <div class="qrbox"><img src="qr.png" alt="كود QR لفتح أتيليه لوجي" width="260" height="260"><p class="hint" style="margin:0">البياع يصوّر الكود بكاميرا الموبايل، أو يفتح اللينك ده:</p><div class="url" id="shareUrl">${APP_URL}</div></div>
+  <div class="btns" style="justify-content:center;margin-top:12px">${navigator.share?'<button class="btn pri" id="shNative">مشاركة…</button>':''}<a class="btn pri" id="shWa" href="https://wa.me/?text=${encodeURIComponent('تطبيق أتيليه لوجي: '+APP_URL)}" target="_blank" rel="noopener">ابعت على واتساب</a><button class="btn" id="shCopy">انسخ اللينك</button><button class="btn" id="cancel">قفل</button></div>
+  <p class="hint" style="text-align:center;margin-top:10px">البياع بيدخل باسم الدخول والباسورد اللي المدير عمله له من الإعدادات.</p></div></div>`;
+  $('#cancel').onclick=closeForm;$('#bg').onclick=e=>{if(e.target.id==='bg')closeForm()};
+  $('#shCopy').onclick=()=>navigator.clipboard.writeText(APP_URL).then(()=>toast('اتنسخ اللينك'),()=>{const r=document.createRange();r.selectNodeContents($('#shareUrl'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);toast('اللينك متحدد، اعمل نسخ')});
+  const sn=$('#shNative');if(sn)sn.onclick=()=>navigator.share({title:'أتيليه لوجي',text:'تطبيق أتيليه لوجي',url:APP_URL}).catch(()=>{});
+}
 function openVoice(){
   const ex=['تم إيجار فستان سهرة ستان لمدام دعاء بـ 800 دفعت 300 والباقي 500','بعت 2 عباية كريب للعميلة هبة بـ 750 دفعت 1000','مصروف كهرباء 450','حجز فستان زفاف ملكي للعروسة سلمى بـ 4500 عربون 1500'];
   $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" aria-label="أمر بالصوت"><h2>أمر بالصوت</h2>
@@ -851,6 +867,7 @@ document.addEventListener('click',e=>{
 if(!REAL)$('#meSel').onchange=e=>{meId=e.target.value;ls.set(KEY+'_me',meId);render();toast('دخلت باسم '+me().name)};
 $('#fab').onclick=()=>openForm(['home','customers'].includes(tab)?'sales':tab);
 $('#voiceBtn').onclick=openVoice;
+$('#shareBtn').onclick=openShare;
 function syncUI(){const on=navigator.onLine,s=$('#sync');let t,off=false;
   if(!on){t='أوفلاين · هيتبعت لما النت يرجع';off=true}
   else if(REAL&&!SYNC.live){t='بيتصل…';off=true}
