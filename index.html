@@ -559,7 +559,7 @@ function instInfo(p){
   return `قسط ${money(per)} · دفعت ${done} من ${p.n} · القسط الجاي ${fmtDate(due)}${late?' <span class="pill bad">متأخر</span>':''}`;
 }
 function totals(){
-  const sl=S.sales.filter(x=>inP(x.date)),rn=S.rentals.filter(x=>inP(x.from)),ex=S.expenses.filter(x=>inP(x.date)),pu=S.purchases.filter(x=>inP(x.date));
+  const sl=S.sales.filter(x=>inP(x.date)),rn=S.rentals.filter(x=>inP(x.from)),ex=S.expenses.filter(x=>inP(x.date)&&!isPayout(x)),pu=S.purchases.filter(x=>inP(x.date));
   const salesRev=sum(sl,x=>x.qty*x.price),salesCost=sum(sl,x=>x.qty*x.cost),rentRev=sum(rn,x=>x.price)+sum(rn,x=>x.status==='back'?x.depIn-x.depOut:0),exp=sum(ex,x=>x.amount);
   const cashIn=(S.capital||0)+sum(S.sales,paidOf)+sum(S.rentals,paidOf)+sum(S.rentals,x=>x.depIn||0);
   const cashOut=sum(S.purchases,paidOf)+sum(S.expenses,x=>x.amount)+sum(S.rentals,x=>x.depOut||0);
@@ -585,10 +585,28 @@ const payBtn=(coll,r,label='استلام دفعة')=>restOf(coll,r)>0?`<button c
 const empty=t=>`<div class="empty">${t}</div>`;
 const byWho=r=>r.by?` · سجّلها ${esc(r.by)}`:'';
 
+/* ---------- partners: each month's net profit is split by their shares ----------
+   The shares are saved as a log line with a cfg field (the newest one wins); payouts are expenses with kind:'payout'. */
+const isPayout=x=>x&&x.kind==='payout';
+const DEF_PARTNERS=[{name:'صاحب المحل',pct:50},{name:'الشريك',pct:50}];
+function partners(){let best=null;S.log.forEach(l=>{if(l.cfg&&Array.isArray(l.cfg.partners)&&(!best||l.t>best.t))best=l});return best?best.cfg.partners:DEF_PARTNERS}
+function partnerSplit(ym){const net=monthStats(ym).net,pays=S.expenses.filter(x=>isPayout(x)&&x.ym===ym);
+  return {net,pays,rows:partners().map((pt,i)=>{const share=net>0?net*pt.pct/100:0,paid=sum(pays.filter(x=>x.who===pt.name),x=>x.amount);return {...pt,i,share,paid,rest:Math.max(0,share-paid)}})}}
+function partnerBlock(ym){const {net,pays,rows}=partnerSplit(ym);
+  return `<h3>تقسيم مكسب ${monthName(ym)} على الشركاء</h3>
+  ${net<=0?`<div class="empty">${net<0?`الشهر ده فيه خسارة ${money(-net)}، فمفيش مكسب يتقسم.`:'مفيش مكسب في الشهر ده يتقسم.'}</div>`
+  :`<p class="hint">صافي الربح ${money(net)}. التقسيم بالنسب اللي في الإعدادات ← «الشركاء وتقسيم المكسب».</p>
+  <div class="kpis">${rows.map(r=>`<div class="kpi"><div class="top"><div class="l">${esc(r.name)} · ${r.pct}%</div><div class="ic">${ic('customers')}</div></div><div class="v num">${money(r.share)}</div>
+    <div class="d">${r.paid>0?`استلم ${money(r.paid)} · `:''}${r.rest>0?`<b class="neg">باقيله ${money(r.rest)}</b>`:'<b class="pos">استلم نصيبه كامل ✓</b>'}</div>
+    ${isMgr()&&r.rest>0?`<div class="noprint" style="margin-top:8px"><button class="btn pri" data-payout="${r.i}">سجّل إنه استلم نصيبه</button></div>`:''}</div>`).join('')}</div>`}
+  ${pays.length?`<div class="list" style="margin-top:10px">${pays.map(x=>`<div class="row"><div><div class="t">${esc(x.who)} استلم ${money(x.amount)}</div><div class="s">${fmtDate(x.date)}${byWho(x)}</div></div><div class="a"><span class="pill">نصيب</span></div><div class="acts">${delBtn('expenses',x.id)}</div></div>`).join('')}</div>`:''}`}
+const partnersPanel=()=>{const P=partners();return `<h3>الشركاء وتقسيم المكسب</h3><p class="hint">آخر كل شهر صافي الربح بيتقسم على الشركاء بالنسب دي. التقسيم بيظهر في «التقارير» تحت كل شهر، ومجموع النسب لازم يبقى 100%.</p>
+  <div class="panel">${P.map((pt,i)=>`<div class="two"><div class="field" style="margin:0"><label for="pn${i}">اسم الشريك ${i+1}</label><input id="pn${i}" value="${esc(pt.name)}"></div><div class="field" style="margin:0"><label for="pp${i}">نسبته %</label><input id="pp${i}" inputmode="decimal" value="${pt.pct}"></div></div>`).join('')}
+  <div><button class="btn pri" id="savePartners" type="button">حفظ</button></div><div id="partMsg" class="err" style="min-height:0"></div></div>`};
 const kpi=(l,v,icon,cls='',extra='')=>`<div class="kpi"><div class="top"><div class="l">${l}</div><div class="ic ${cls==='pos'?'good':cls==='neg'?'bad':''}">${ic(icon)}</div></div><div class="v num ${cls}">${v}</div>${extra?`<div class="d">${extra}</div>`:''}</div>`;
 function monthStats(ym){
   const inM=d=>(d||'').slice(0,7)===ym;
-  const sl=S.sales.filter(x=>inM(x.date)),rn=S.rentals.filter(x=>inM(x.from)),ex=S.expenses.filter(x=>inM(x.date)),pu=S.purchases.filter(x=>inM(x.date));
+  const sl=S.sales.filter(x=>inM(x.date)),rn=S.rentals.filter(x=>inM(x.from)),ex=S.expenses.filter(x=>inM(x.date)&&!isPayout(x)),pu=S.purchases.filter(x=>inM(x.date));
   const salesRev=sum(sl,x=>x.qty*x.price),salesCost=sum(sl,x=>x.qty*x.cost),rentRev=sum(rn,x=>x.price)+sum(rn,x=>x.status==='back'?x.depIn-x.depOut:0),exp=sum(ex,x=>x.amount);
   const cashIn=sum([...S.sales,...S.rentals],r=>sum((r.pays||[]).filter(p=>inM(p.d)),p=>p.a));
   return {sl,rn,salesRev,gross:salesRev-salesCost,rentRev,exp,net:salesRev-salesCost+rentRev-exp,cashIn,count:sl.length+rn.length};
@@ -611,6 +629,8 @@ function todoHtml(){
     if(r.status==='out'&&r.to<=t1)L.push({d:r.to,k:sev(r.to),i:'back',t:`رجوع ${nm}`,s:`${esc(r.customer)} · ${when(r.to)} · تأمين معاك ${money(r.depIn)}`,
       a:`<button class="btn pri" data-back="${r.id}">رجع</button>${waBtn(r.phone,`أهلاً ${r.customer} 🌸\nبنفكّرك إن معاد رجوع ${nm} ${r.to<t0?'كان يوم '+fmtFull(r.to):r.to===t0?'النهارده':'بكرة'}.\nشكراً لاختيارك أتيليه لوجي ✨`,'فكّرها')}`});
   });
+  if(isMgr()&&+t0.slice(8)<=10){const pm=shiftMonth(t0.slice(0,7),-1),sp=partnerSplit(pm),left=sp.rows.filter(r=>r.rest>0);
+    if(sp.net>0&&left.length)L.push({d:t0,k:'warn',i:'cash',t:`تقسيم مكسب ${monthName(pm)}`,s:left.map(r=>`${esc(r.name)} باقيله ${money(r.rest)}`).join(' · '),a:`<button class="btn pri" data-repm="${pm}">افتح التقسيم</button>`})}
   if(can('purchases'))S.purchases.forEach(p=>{if(p.mode!=='inst'||!p.n||restOf('purchases',p)<=0)return;const per=totalOf('purchases',p)/p.n,done=Math.floor(paidOf(p)/per+0.001);if(done>=p.n)return;
     const due=addMonths(p.date,done+1);if(due>dayOff(3))return;
     L.push({d:due,k:due<t0?'bad':'warn',i:'cash',t:`قسط ${money(per)} لـ ${esc(sup(p.supplierId).name)}`,s:`${esc(item(p.itemId).name)} · ${due<t0?'متأخر من '+fmtDate(due):'معاده '+fmtDate(due)}`,a:`<button class="btn pri" data-pay="purchases:${p.id}">دفعت</button>`})});
@@ -668,6 +688,7 @@ reports(){
   <div class="grid2"><div><h3>أكتر الأصناف</h3>${rank(topL,(k,o)=>`${esc(item(k).name)} <span class="hint" style="margin:0">× ${o.q}</span>`)}</div>
   <div><h3>مين باع أكتر</h3>${rank(selL,(k,o)=>`${esc(k)} <span class="hint" style="margin:0">${o.n} عملية</span>`)}</div></div>
   <h3>حسب القسم</h3>${catL.length?`<div class="bars">${catL.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${(v/cmx*100).toFixed(1)}%"></div></div><span class="num">${money(v)}</span></div>`).join('')}</div>`:empty('مفيش بيع في الشهر ده')}
+  ${cost?partnerBlock(m):''}
   <div class="noprint" style="margin-top:18px"><button class="btn pri" data-print="1">${ic('print')} اطبع التقرير / PDF</button></div>`;
 },
 customers(){
@@ -717,7 +738,7 @@ suppliers(){
   <div class="a">${restPill(rest)}</div><div class="acts">${rest>0?`<button class="btn pri" data-suppay="${s.id}">سداد</button>`:''}${delBtn('suppliers',s.id)}</div></div>`}).join(''):empty('ضيف أول مورد من "+ إضافة"')}</div>`;
 },
 expenses(){
-  const l=S.expenses.filter(p=>inP(p.date)).sort((a,b)=>b.date.localeCompare(a.date));
+  const l=S.expenses.filter(p=>inP(p.date)&&!isPayout(p)).sort((a,b)=>b.date.localeCompare(a.date));
   return `<h2>مصروفات المحل</h2>${periodSeg()}<p class="hint">كل جنيه خرج من المحل، اتصرف فين وإمتى. الإجمالي: <b class="num">${money(sum(l,x=>x.amount))}</b></p>
   <div class="list">${l.length?l.map(x=>`<div class="row"><div><div class="t">${esc(x.type)}</div><div class="s">${fmtDate(x.date)}${x.note?' · '+esc(x.note):''}${byWho(x)}</div></div>
   <div class="a neg">${money(x.amount)}</div><div class="acts">${delBtn('expenses',x.id)}</div></div>`).join(''):empty('مفيش مصروفات في الفترة دي')}</div>`;
@@ -751,6 +772,7 @@ settings(){
   ${isMgr()?`<h3>المستخدمين</h3><p class="hint">المدير بيشوف كل حاجة. لكل بياع دوس <b>الصلاحيات</b> واختار الأقسام اللي يشوفها، وهل يشوف سعر الشراء والمكسب. المسح وإضافة المستخدمين للمدير بس.</p>
   ${REAL?usersReal():usersDemo()}
   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-open="${REAL?'member':'users'}">+ مستخدم جديد</button><button class="btn" data-open="capital">رأس المال: ${money(S.capital)}</button></div>`:''}
+  ${isMgr()?partnersPanel():''}
   ${appPanel()}
   ${backupPanel()}
   ${REAL?accountPanel():`<h3>بيانات التجربة</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn danger" id="resetBtn">امسح الأمثلة وابدأ من الصفر</button><button class="btn" id="sampleBtn">رجّع بيانات الأمثلة</button></div>`}`;
@@ -856,6 +878,10 @@ const FORMS={
   passwd:{title:'تغيير الباسورد',fields:[{k:'old',l:'الباسورد الحالي',t:'password'},{k:'pw',l:'الباسورد الجديد',t:'password'},{k:'pw2',l:'الجديد تاني',t:'password'}],
     check:v=>v.pw.length<6?'الباسورد لازم 6 حروف أو أرقام على الأقل':v.pw!==v.pw2?'الباسورد الجديد مش زي بعضه':'',
     save:v=>SYNC.changePw(v.old,v.pw).then(()=>['الباسورد اتغيّر','settings']).catch(e=>{throw new Error(fbErr(e))})},
+  payout:{title:'استلام نصيب من المكسب',fields:[{k:'date',l:'التاريخ',t:'date',half:1},{k:'amount',l:'المبلغ',t:'number',half:1}],
+    preview:(v,c)=>c?`${c.who} · من مكسب ${monthName(c.ym)} · المبلغ ده هيتخصم من الخزنة، ومش هيتحسب مصروف`:'',
+    save:(v,c)=>{S.expenses.push({id:uid(),date:v.date,type:'نصيب الشريك',amount:v.amount,note:`${c.who} · مكسب ${monthName(c.ym)}`,kind:'payout',who:c.who,ym:c.ym,by:me().name});
+      return [`${c.who} استلم ${money(v.amount)} من نصيبه في مكسب ${monthName(c.ym)}`,'reports']}},
   capital:{title:'رأس المال',fields:[{k:'amount',l:'المبلغ اللي بدأت بيه المحل',t:'number'}],
     save:v=>{S.capital=v.amount;return [`عدّل رأس المال لـ ${money(v.amount)}`,'settings']}},
 };
@@ -1094,7 +1120,7 @@ function parseCmd(raw){
   return {type,preset:{itemId:best.id,qty,cost:total??best.cost,paid:paid??''}};
 }
 const APP_URL='https://maltaha91115.github.io';
-const APP_VERSION=17;   // keep equal to the number in sw.js CACHE ('logy-v17')
+const APP_VERSION=18;   // keep equal to the number in sw.js CACHE ('logy-v18')
 function openPerms(id){
   const u=REAL?MEM.find(m=>m.id===id):S.users.find(x=>x.id===id);if(!u)return;const p=normPerms(u.perms);
   $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><form class="sheet" id="frm" aria-label="صلاحيات ${esc(u.name)}"><h2>صلاحيات ${esc(u.name)}</h2>
@@ -1396,7 +1422,7 @@ function downloadCSV(){
   S.sales.forEach(x=>rows.push(['بيع',x.date,x.customer,item(x.itemId).name,x.qty,totalOf('sales',x),paidOf(x),restOf('sales',x),'',x.by]));
   S.rentals.forEach(x=>rows.push(['إيجار',x.from,x.customer,item(x.itemId).name,1,x.price,paidOf(x),restOf('rentals',x),'تأمين '+(x.depIn||0),x.by]));
   S.purchases.forEach(x=>rows.push(['وارد',x.date,sup(x.supplierId).name,item(x.itemId).name,x.qty,totalOf('purchases',x),paidOf(x),restOf('purchases',x),MODES[x.mode],x.by]));
-  S.expenses.forEach(x=>rows.push(['مصروف',x.date,x.type,x.note||'','',x.amount,x.amount,0,'',x.by]));
+  S.expenses.forEach(x=>rows.push([isPayout(x)?'نصيب شريك':'مصروف',x.date,x.type,x.note||'','',x.amount,x.amount,0,'',x.by]));
   const csv='﻿'+rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
   saveFile(`atelier-logy-${today()}.csv`,new Blob([csv],{type:'text/csv'}));toast('اتحفظ ملف Excel في التنزيلات')}
 function restoreFrom(file){if(!file)return;const msg=$('#restoreMsg');const fr=new FileReader();
@@ -1433,6 +1459,10 @@ function render(){
   const rb=$('#resetBtn');if(rb){rb.onclick=()=>{if(!rb.classList.contains('armed')){rb.classList.add('armed');rb.textContent='متأكد؟ كل حاجة هتتمسح. دوس تاني';return}
     const u=me();S={v:2,demo:false,capital:0,users:[{...u,role:'مدير'}],suppliers:[],items:[],purchases:[],sales:[],rentals:[],expenses:[],log:[]};meId=u.id;ls.set(KEY+'_me',meId);save();tab='suppliers';render();toast('اتمسحت الأمثلة. ابدأ بإضافة مورد.')};
     $('#sampleBtn').onclick=()=>{S=seed();meId='u1';ls.set(KEY+'_me',meId);save();tab='home';render()}}
+  const spb=$('#savePartners');if(spb)spb.onclick=()=>{const P=partners().map((_,i)=>({name:($('#pn'+i).value||'').trim(),pct:+String($('#pp'+i).value).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('%','')}));
+    const msg=$('#partMsg');if(P.some(x=>!x.name))return msg.textContent='اكتب اسم كل شريك';if(P.some(x=>!(x.pct>=0&&x.pct<=100)))return msg.textContent='النسبة لازم تبقى رقم من 0 لـ 100';
+    if(Math.abs(sum(P,x=>x.pct)-100)>0.01)return msg.textContent=`مجموع النسب ${sum(P,x=>x.pct)}%، لازم يبقى 100%`;
+    S.log.push({id:uid(),t:new Date().toISOString(),by:me().name,uid:me().id,txt:'تقسيم المكسب: '+P.map(x=>`${x.name} ${x.pct}%`).join('، '),cfg:{partners:P}});save();render();toast('اتحفظ تقسيم المكسب')};
   const ab=$('#autoBak');if(ab){ab.onchange=()=>{ls.set(RK+'autobak',ab.checked?'1':'0');if(ab.checked)autoBackup(true)};$('#bakNow').onclick=()=>downloadBackup();$('#csvNow').onclick=downloadCSV;
     const rf=$('#restoreFile');if(rf)rf.onchange=()=>restoreFrom(rf.files[0])}
   const ub=$('#updBtn');if(ub)ub.onclick=()=>checkUpdate(true);
@@ -1443,6 +1473,8 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.tab){goTab(d.tab);return}
   if(d.install){doInstall();return}
+  if(d.payout!==undefined&&isMgr()){const r=partnerSplit(repMonth).rows[+d.payout];if(r)openForm('payout',{amount:Math.round(r.rest)},{who:r.name,ym:repMonth});return}
+  if(d.repm){repMonth=d.repm;goTab('reports');return}
   if(d.idph){openIdCard(d.idph);return}
   if(d.pname){const a=b.closest('.pcard').querySelector('.pacts'),t=b.closest('.pcard').querySelector('.ptap');a.hidden=!a.hidden;if(t)t.hidden=!a.hidden;return}
   if(d.photoprice){openPhotoPrice();return}
