@@ -588,7 +588,7 @@ const byWho=r=>r.by?` · سجّلها ${esc(r.by)}`:'';
 /* ---------- partners: each month's net profit is split by their shares ----------
    The shares are saved as a log line with a cfg field (the newest one wins); payouts are expenses with kind:'payout'. */
 const isPayout=x=>x&&x.kind==='payout';
-const DEF_PARTNERS=[{name:'صاحب المحل',pct:50},{name:'الشريك',pct:50}];
+const DEF_PARTNERS=[{name:'طه',pct:50},{name:'الشريك',pct:50}];   // طه 50% والشريك 50% (المالك قال كده). المدير يكتب اسم الشريك من الإعدادات
 function partners(){let best=null;S.log.forEach(l=>{if(l.cfg&&Array.isArray(l.cfg.partners)&&(!best||l.t>best.t))best=l});return best?best.cfg.partners:DEF_PARTNERS}
 function partnerSplit(ym){const net=monthStats(ym).net,pays=S.expenses.filter(x=>isPayout(x)&&x.ym===ym);
   return {net,pays,rows:partners().map((pt,i)=>{const share=net>0?net*pt.pct/100:0,paid=sum(pays.filter(x=>x.who===pt.name),x=>x.amount);return {...pt,i,share,paid,rest:Math.max(0,share-paid)}})}}
@@ -601,7 +601,7 @@ function partnerBlock(ym){const {net,pays,rows}=partnerSplit(ym);
     ${isMgr()&&r.rest>0?`<div class="noprint" style="margin-top:8px"><button class="btn pri" data-payout="${r.i}">سجّل إنه استلم نصيبه</button></div>`:''}</div>`).join('')}</div>`}
   ${pays.length?`<div class="list" style="margin-top:10px">${pays.map(x=>`<div class="row"><div><div class="t">${esc(x.who)} استلم ${money(x.amount)}</div><div class="s">${fmtDate(x.date)}${byWho(x)}</div></div><div class="a"><span class="pill">نصيب</span></div><div class="acts">${delBtn('expenses',x.id)}</div></div>`).join('')}</div>`:''}`}
 const partnersPanel=()=>{const P=partners();return `<h3>الشركاء وتقسيم المكسب</h3><p class="hint">آخر كل شهر صافي الربح بيتقسم على الشركاء بالنسب دي. التقسيم بيظهر في «التقارير» تحت كل شهر، ومجموع النسب لازم يبقى 100%.</p>
-  <div class="panel">${P.map((pt,i)=>`<div class="two"><div class="field" style="margin:0"><label for="pn${i}">اسم الشريك ${i+1}</label><input id="pn${i}" value="${esc(pt.name)}"></div><div class="field" style="margin:0"><label for="pp${i}">نسبته %</label><input id="pp${i}" inputmode="decimal" value="${pt.pct}"></div></div>`).join('')}
+  <div class="panel">${P.map((pt,i)=>`<div class="two"><div class="field" style="margin:0"><label for="pn${i}">${i===1?'اسم الشريك (اكتبه هنا)':'اسم الشريك '+(i+1)}</label><input id="pn${i}" value="${esc(pt.name)}"></div><div class="field" style="margin:0"><label for="pp${i}">نسبته %</label><input id="pp${i}" inputmode="decimal" value="${pt.pct}"></div></div>`).join('')}
   <div><button class="btn pri" id="savePartners" type="button">حفظ</button></div><div id="partMsg" class="err" style="min-height:0"></div></div>`};
 const kpi=(l,v,icon,cls='',extra='')=>`<div class="kpi"><div class="top"><div class="l">${l}</div><div class="ic ${cls==='pos'?'good':cls==='neg'?'bad':''}">${ic(icon)}</div></div><div class="v num ${cls}">${v}</div>${extra?`<div class="d">${extra}</div>`:''}</div>`;
 function monthStats(ym){
@@ -1120,7 +1120,7 @@ function parseCmd(raw){
   return {type,preset:{itemId:best.id,qty,cost:total??best.cost,paid:paid??''}};
 }
 const APP_URL='https://maltaha91115.github.io';
-const APP_VERSION=18;   // keep equal to the number in sw.js CACHE ('logy-v18')
+const APP_VERSION=19;   // keep equal to the number in sw.js CACHE ('logy-v19')
 function openPerms(id){
   const u=REAL?MEM.find(m=>m.id===id):S.users.find(x=>x.id===id);if(!u)return;const p=normPerms(u.perms);
   $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><form class="sheet" id="frm" aria-label="صلاحيات ${esc(u.name)}"><h2>صلاحيات ${esc(u.name)}</h2>
