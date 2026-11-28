@@ -310,6 +310,19 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .receipt .stamp.ok{color:#2f7d55}.receipt .stamp.no{color:#b3412f}
 .receipt .thanks{text-align:center;color:#7a6a55;font-size:12.5px;margin-top:14px;border-top:1px dashed #d9c9a6;padding-top:10px}
 #printArea{display:none}
+.row.has-ph{grid-template-columns:64px 1fr auto}
+.row.has-ph .acts,.row.has-ph .lines{grid-column:1/-1}
+.row .thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;grid-row:span 1;border:1px solid var(--line)}
+.phpick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.phpick img{width:84px;height:84px;object-fit:cover;border-radius:14px;border:1px solid var(--line)}
+.ppres{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.ppshot{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.ppshot img{width:64px;height:64px;object-fit:cover;border-radius:12px;border:2px dashed var(--accent)}
+.pcard{display:grid;grid-template-columns:110px 1fr;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:var(--sh-1)}
+.pcard>img{width:110px;height:140px;object-fit:cover;border-radius:12px}
+.pcard .t{font-weight:700}.pcard .big{font-size:20px;font-weight:700;color:var(--accent);margin-top:4px}.pcard .s{font-size:13px;color:var(--muted);margin-top:2px}
+.pcard .acts{display:flex;gap:6px;margin-top:8px}
+.pcard:first-of-type{border-color:var(--accent);box-shadow:0 0 0 2px var(--glow)}
 .vmicwrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin:6px 0 14px}
 .vmic{width:96px;height:96px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:var(--accent-ink);background:linear-gradient(135deg,var(--accent),var(--hero2));box-shadow:0 14px 30px -10px color-mix(in srgb,var(--accent) 80%,transparent);position:relative;transition:transform .15s}
 .vmic svg{width:42px;height:42px}
@@ -405,7 +418,7 @@ html.sheet-open{overscroll-behavior-y:none}
 <div class="wrap">
   <header class="top">
     <div class="brand-row"><img class="mark" src="logo-round.png" alt="" width="52" height="52"><div class="brand"><span class="latin">Atelier Logy</span><span class="ar">أتيليه لوجي · فساتين · عبايات · حريمي · أطفال</span></div></div>
-    <div class="who"><button class="icon-btn inst" id="installBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>ثبّت التطبيق</button><button class="icon-btn" id="searchBtn" type="button" aria-label="بحث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg>بحث <kbd>Ctrl K</kbd></button><button class="btn share-btn" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>مشاركة</button><span id="sync" class="sync">أونلاين</span><span id="demoWho"><label for="meSel">شغال دلوقتي:</label><select id="meSel"></select></span><span id="realWho" hidden></span></div>
+    <div class="who"><button class="icon-btn inst" id="installBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>ثبّت التطبيق</button><button class="icon-btn" id="photoPriceBtn" type="button" data-photoprice="1" aria-label="اعرف السعر بالصورة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg>السعر بالصورة</button><button class="icon-btn" id="searchBtn" type="button" aria-label="بحث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg>بحث <kbd>Ctrl K</kbd></button><button class="btn share-btn" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>مشاركة</button><span id="sync" class="sync">أونلاين</span><span id="demoWho"><label for="meSel">شغال دلوقتي:</label><select id="meSel"></select></span><span id="realWho" hidden></span></div>
   </header>
   <nav class="tabs" id="tabs"></nav>
   <main id="view"></main>
@@ -445,7 +458,7 @@ const fmtTime=iso=>{const d=new Date(iso);return pad(d.getDate())+'/'+pad(d.getM
 const sum=(arr,f)=>arr.reduce((a,x)=>a+(+f(x)||0),0);
 const ICONS={search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',receipt:'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4',print:'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',
   cash:'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 9v.01M18 15v.01',trend:'M3 17l6-6 4 4 8-8M15 7h6v6',box:'M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7',minus:'M5 12h14',
-  bell:'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',back:'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',hand:'M5 12h14M13 6l6 6-6 6',check:'M5 13l4 4L19 7'};
+  bell:'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',back:'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',hand:'M5 12h14M13 6l6 6-6 6',check:'M5 13l4 4L19 7',camera:'M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8'};
 const ic=(k,path)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path||ICONS[k]||TAB_ICONS[k]||''}"/></svg>`;
 const WA_SVG='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg>';
 const waNum=p=>{let d=String(p||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g,'');if(d.length<8)return'';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='2'+d;else if(d.length===10&&d.startsWith('1'))d='20'+d;return d};
@@ -674,6 +687,7 @@ rentals(){
   const order={booked:0,out:1,back:2};
   const l=[...S.rentals].sort((a,b)=>(order[a.status]-order[b.status])||a.from.localeCompare(b.from));
   return `<h2>تأجير الفساتين</h2><p class="hint">الحجز بعربون، وعند التسليم تاخد باقي الإيجار مع التأمين، والتأمين بيرجع للعميلة لما الفستان يرجع.</p>
+  <div class="filters"><button class="btn pri" data-photoprice="1">${ic('camera')} مش عارف سعر فستان؟ صوّره</button></div>
   <div class="list">${l.length?l.map(rentRow).join(''):empty('مفيش حجوزات لسه')}</div>`;
 },
 purchases(){
@@ -702,10 +716,11 @@ items(){
   const list=S.items.filter(i=>(!itemCat||i.cat===itemCat)&&(!itemQ||i.name.includes(itemQ)));
   return `<h2>الأصناف والمخزن</h2><p class="hint">الكمية بتتحسب لوحدها من الوارد والمبيع.${can('cost')?'':' (سعر الشراء والمكسب بيظهروا للمدير بس)'}</p>
   <div class="filters"><input id="itemQ" placeholder="دوّر على صنف…" value="${esc(itemQ)}"><select id="itemCat" style="flex:0 1 160px"><option value="">كل الأقسام</option>${CATS.map(c=>`<option ${c===itemCat?'selected':''}>${c}</option>`).join('')}</select></div>
-  <div class="list">${list.length?list.map(i=>`<div class="row"><div><div class="t">${esc(i.name)}<span class="pill">${esc(i.cat)}</span></div>
+  <div class="filters" style="margin-top:-4px"><button class="btn pri" data-photoprice="1">${ic('camera')} اعرف السعر بالصورة</button></div>
+  <div class="list">${list.length?list.map(i=>`<div class="row${okImg(i.photo)?' has-ph':''}">${okImg(i.photo)?`<img class="thumb" src="${i.photo}" alt="" loading="lazy">`:''}<div><div class="t">${esc(i.name)}<span class="pill">${esc(i.cat)}</span></div>
   ${can('cost')?`<div class="s">المورد: ${esc(sup(i.supplierId).name)}</div><div class="s num">شراء ${money(i.cost)} · بيع ${money(i.price)} · مكسب القطعة <b class="pos">${money(i.price-i.cost)}</b>${i.rent?` · إيجار ${money(i.rent)}`:''}</div>`
    :`<div class="s num">بيع ${money(i.price)}${i.rent?` · إيجار ${money(i.rent)}`:''}</div>`}</div>
-  <div class="a">${stockPill(i)}</div><div class="acts">${delBtn('items',i.id)}</div></div>`).join(''):empty('مفيش أصناف.')}</div>`;
+  <div class="a">${stockPill(i)}</div><div class="acts"><button class="btn" data-itemph="${i.id}">${ic('camera')} ${okImg(i.photo)?'غيّر الصورة':'صوّر الصنف'}</button>${delBtn('items',i.id)}</div></div>`).join(''):empty('مفيش أصناف.')}</div>`;
 },
 log(){
   const l=S.log.filter(x=>!logUser||x.by===logUser).slice().reverse();
@@ -818,9 +833,9 @@ const FORMS={
   expenses:{title:'مصروف جديد',fields:[{k:'date',l:'التاريخ',t:'date',half:1},{k:'amount',l:'المبلغ',t:'number',half:1},{k:'type',l:'اتصرف في إيه',t:'select',o:()=>EXP_TYPES.map(c=>[c,c])},{k:'note',l:'ملاحظة',t:'text',opt:1}],
     save:v=>{S.expenses.push({id:uid(),date:v.date,type:v.type,amount:v.amount,note:v.note,by:me().name});return [`مصروف ${v.type} ${money(v.amount)}${v.note?' ('+v.note+')':''}`,'expenses']}},
   items:{title:'صنف جديد',fields:[{k:'name',l:'اسم الصنف',t:'text'},{k:'cat',l:'القسم',t:'select',o:()=>CATS.map(c=>[c,c])},{k:'supplierId',l:'المورد',t:'select',o:supOpts},
-    {k:'cost',l:'سعر الشراء المتعاقد عليه',t:'number',half:1},{k:'price',l:'سعر البيع',t:'number',half:1},{k:'rent',l:'سعر الإيجار (للفساتين بس)',t:'number',opt:1}],
+    {k:'cost',l:'سعر الشراء المتعاقد عليه',t:'number',half:1},{k:'price',l:'سعر البيع',t:'number',half:1},{k:'rent',l:'سعر الإيجار (للفساتين بس)',t:'number',opt:1},{k:'photo',l:'صورة الصنف (علشان البياع يعرف سعره لما يصوّره)',t:'photo',opt:1}],
     need:()=>S.suppliers.length?'':'ضيف مورد الأول.',
-    save:v=>{S.items.push({id:uid(),name:v.name,cat:v.cat,supplierId:v.supplierId,cost:v.cost,price:v.price,rent:n0(v.rent)});return [`صنف جديد: ${v.name}`,'items']}},
+    save:v=>{const it={id:uid(),name:v.name,cat:v.cat,supplierId:v.supplierId,cost:v.cost,price:v.price,rent:n0(v.rent)};if(okImg(v.photo))it.photo=v.photo;S.items.push(it);return [`صنف جديد: ${v.name}${it.photo?' (بصورة)':''}`,'items']}},
   suppliers:{title:'مورد جديد',fields:[{k:'name',l:'اسم المورد',t:'text'},{k:'phone',l:'التليفون',t:'tel',opt:1}],
     save:v=>{S.suppliers.push({id:uid(),name:v.name,phone:v.phone});return [`مورد جديد: ${v.name}`,'suppliers']}},
   users:{title:'مستخدم جديد',fields:[{k:'name',l:'الاسم',t:'text'},{k:'role',l:'الصلاحية',t:'select',o:()=>[['بياع','بياع'],['مدير','مدير']]}],
@@ -838,6 +853,7 @@ function openForm(type,preset={},ctx){
   const F=FORMS[type];const need=F.need&&F.need();
   const names=[...new Set([...S.sales,...S.rentals].map(r=>r.customer).filter(Boolean))];
   const fld=f=>{const id='f_'+f.k;let inp;
+    if(f.t==='photo')return `<div class="field"><label>${f.l}</label><div class="phpick"><img id="php" alt="" hidden><input type="hidden" id="${id}" name="${f.k}"><button type="button" class="btn" id="phbtn">${ic('camera')} صوّر أو اختار صورة</button></div></div>`;
     if(f.t==='select')inp=`<select id="${id}" name="${f.k}">${f.o().map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>`;
     else inp=`<input id="${id}" name="${f.k}" type="${f.t==='number'?'text':f.t}" ${f.t==='number'?'inputmode="decimal"':''} ${f.list?'list="custNames"':''} autocomplete="off">`;
     return `<div class="field"><label for="${id}">${f.l}</label>${inp}</div>`};
@@ -852,6 +868,7 @@ function openForm(type,preset={},ctx){
   if(need)return;
   F.fields.forEach(f=>{if(f.t==='date')set(f.k,today())});
   if(type==='rentals')set('to',dayOff(2));
+  const phb=$('#phbtn');if(phb)phb.onclick=()=>pickImage(false,async f=>{try{const u=await shrinkImage(f);frm.elements.photo.value=u;const im=$('#php');im.src=u;im.hidden=false;phb.lastChild.textContent=' غيّر الصورة'}catch(x){$('#err').textContent=x.message}});
   if(F.onItem&&frm.elements.itemId){if(preset.itemId)set('itemId',preset.itemId);F.onItem(item(frm.elements.itemId.value),set);
     frm.elements.itemId.addEventListener('change',()=>{F.onItem(item(frm.elements.itemId.value),set);upd()})}
   Object.entries(preset).forEach(([k,v])=>set(k,v));
@@ -921,6 +938,57 @@ new MutationObserver(()=>{const open=!!$('#sheetRoot').firstChild;document.docum
   document.addEventListener('touchend',()=>{if(!st)return;const{sh,dy,on}=st;st=null;if(!on)return;sh.style.transition='transform .2s ease';
     if(dy>100){sh.style.transform='translateY(110%)';setTimeout(()=>closeForm(),170)}else{sh.style.transform='';sh.parentElement.style.background=''}});
 })();
+
+/* ---------- item photos and "find the price from a photo" ----------
+   Photos are shrunk on the phone and saved inside the item (encrypted like everything else).
+   Matching is done on the phone too: colour mix + rough shape, compared with every item photo. Nothing is sent anywhere. */
+const okImg=x=>typeof x==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x);
+function pickImage(capture,cb){const i=document.createElement('input');i.type='file';i.accept='image/*';if(capture)i.setAttribute('capture','environment');i.style.display='none';document.body.appendChild(i);
+  i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(f)cb(f)};i.click();setTimeout(()=>{if(i.isConnected&&!i.files.length)i.remove()},120000)}
+function shrinkImage(file,max=360,q=.62){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('الصورة دي مش مقروءة، جرّب صورة تانية'))};im.src=u})}
+const SIGC=new Map();
+function imgSig(src){if(SIGC.has(src))return Promise.resolve(SIGC.get(src));return new Promise(ok=>{const im=new Image();
+  im.onload=()=>{const N=32,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});const cw=im.width*.7,chh=im.height*.7;
+    x.drawImage(im,(im.width-cw)/2,(im.height-chh)/2,cw,chh,0,0,N,N);const d=x.getImageData(0,0,N,N).data;const h=new Array(28).fill(0),g=[];
+    for(let q=0;q<N*N;q++){const r=d[q*4]/255,G=d[q*4+1]/255,b=d[q*4+2]/255,mx=Math.max(r,G,b),mn=Math.min(r,G,b),sat=mx?(mx-mn)/mx:0;let bin;
+      if(sat<.2)bin=24+Math.min(3,Math.floor(mx*4));else{const dd=mx-mn;let hh=mx===r?((G-b)/dd+6)%6:mx===G?(b-r)/dd+2:(r-G)/dd+4;bin=Math.min(11,Math.floor(hh*2))*2+(mx<.5?0:1)}h[bin]++}
+    for(let yy=0;yy<8;yy++)for(let xx=0;xx<8;xx++){let t=0;for(let a=0;a<4;a++)for(let e=0;e<4;e++){const q=((yy*4+a)*N+xx*4+e)*4;t+=d[q]*.299+d[q+1]*.587+d[q+2]*.114}g.push(t/16)}
+    const m=g.reduce((a,b)=>a+b,0)/64,sd=Math.sqrt(g.reduce((a,b)=>a+(b-m)**2,0)/64)||1;
+    const sig={h:h.map(v=>v/(N*N)),g:g.map(v=>(v-m)/sd)};SIGC.set(src,sig);ok(sig)};
+  im.onerror=()=>ok(null);im.src=src})}
+const simSig=(a,b)=>{let hi=0,c=0;for(let i=0;i<28;i++)hi+=Math.min(a.h[i],b.h[i]);for(let i=0;i<64;i++)c+=a.g[i]*b.g[i];return .75*hi+.25*(c/64+1)/2};
+function setItemPhoto(id){const it=S.items.find(x=>x.id===id);if(!it)return;
+  pickImage(false,async f=>{try{it.photo=await shrinkImage(f);logA(`حط صورة لـ ${it.name}`);save();render();toast('اتحفظت صورة '+it.name)}catch(x){toast(x.message)}})}
+function priceCard(i){
+  const rs=S.rentals.filter(r=>r.itemId===i.id&&r.status!=='back').sort((a,b)=>a.from.localeCompare(b.from));
+  const out=rs.find(r=>r.status==='out'),q=i.rent?0:stock(i.id);
+  const st=i.rent?(out?`<span class="pill warn">برّه مع ${esc(out.customer)} لحد ${fmtDate(out.to)}</span>`:'<span class="pill good">موجود</span>')+rs.filter(r=>r.status==='booked').slice(0,3).map(r=>` <span class="pill">محجوز ${fmtDate(r.from)}–${fmtDate(r.to)}</span>`).join('')
+    :`<span class="pill ${q<=0?'bad':q<=2?'warn':'good'}">${q<=0?'خلص':q+' قطعة'}</span>`;
+  return `<div class="pcard">${okImg(i.photo)?`<img src="${i.photo}" alt="">`:''}<div class="pb"><div class="t">${esc(i.name)} <span class="pill">${esc(i.cat)}</span></div>
+  ${i.rent?`<div class="big">الإيجار ${money(i.rent)}</div><div class="s">البيع ${money(i.price)}</div>`:`<div class="big">${money(i.price)}</div>`}<div class="s">${st}</div>
+  <div class="acts">${i.rent&&can('rentals')?`<button class="btn pri" data-pbook="${i.id}">احجزه</button>`:''}${!i.rent&&q>0&&can('sales')?`<button class="btn pri" data-psell="${i.id}">بيع</button>`:''}</div></div></div>`;
+}
+function openPhotoPrice(){
+  const n=S.items.filter(i=>okImg(i.photo)).length;
+  $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-label="اعرف السعر بالصورة"><h2>اعرف السعر بالصورة</h2>
+  <p class="hint">صوّر الفستان أو العباية، والتطبيق يدوّر على أقرب صنف ليه صورة ويقولك سعره. ${n?`(فيه ${n} صنف ليهم صور)`:''}</p>
+  ${n?`<div class="btns" style="margin-top:0"><button class="btn pri" id="ppCam" type="button">${ic('camera')} صوّر دلوقتي</button><button class="btn" id="ppGal" type="button">من الصور</button></div>`
+     :`<div class="empty">لسه مفيش أصناف ليها صور. من «الأصناف» دوس «صوّر الصنف» على كل فستان أو عباية مرة واحدة، وبعدها البياع يقدر يعرف السعر بالتصوير.</div>`}
+  <div id="ppRes" class="ppres"></div><div class="btns"><button class="btn" id="cancel" type="button">قفل</button></div></div></div>`;
+  $('#cancel').onclick=closeForm;$('#bg').onclick=e=>{if(e.target.id==='bg')closeForm()};
+  const run=async f=>{const box=$('#ppRes');if(!box)return;box.innerHTML='<p class="hint">بيدوّر…</p>';
+    try{const u=await shrinkImage(f,320);const me_=await imgSig(u);if(!me_)throw new Error('الصورة مش مقروءة');
+      const list=[];for(const i of S.items.filter(i=>okImg(i.photo))){const sg=await imgSig(i.photo);if(sg)list.push([simSig(me_,sg),i])}
+      list.sort((a,b)=>b[0]-a[0]);const top=list.slice(0,3);
+      if(!$('#ppRes'))return;
+      $('#ppRes').innerHTML=`<div class="ppshot"><img src="${u}" alt="الصورة اللي اتصورت"><span>دي الصورة اللي صوّرتها. ${top.length>1?'دي أقرب الأصناف ليها، الأقرب الأول:':'ده أقرب صنف ليها:'}</span></div>${top.map(([sc,i],k)=>priceCard(i)).join('')}
+      <p class="hint">لو مش هو، صوّره تاني من قريب وفي نور كويس. ولو الصنف ملوش صورة، صوّره من «الأصناف».</p>`}
+    catch(x){const b=$('#ppRes');if(b)b.innerHTML=`<p class="err">${esc(x.message||String(x))}</p>`}};
+  const c=$('#ppCam');if(c)c.onclick=()=>pickImage(true,run);const g=$('#ppGal');if(g)g.onclick=()=>pickImage(false,run);
+}
 
 /* ---------- receipts, printing, search ---------- */
 function receiptHtml(coll,r){
@@ -1007,7 +1075,7 @@ function parseCmd(raw){
   return {type,preset:{itemId:best.id,qty,cost:total??best.cost,paid:paid??''}};
 }
 const APP_URL='https://maltaha91115.github.io';
-const APP_VERSION=14;   // keep equal to the number in sw.js CACHE ('logy-v14')
+const APP_VERSION=15;   // keep equal to the number in sw.js CACHE ('logy-v15')
 function openPerms(id){
   const u=REAL?MEM.find(m=>m.id===id):S.users.find(x=>x.id===id);if(!u)return;const p=normPerms(u.perms);
   $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><form class="sheet" id="frm" aria-label="صلاحيات ${esc(u.name)}"><h2>صلاحيات ${esc(u.name)}</h2>
@@ -1354,6 +1422,10 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.tab){goTab(d.tab);return}
   if(d.install){doInstall();return}
+  if(d.photoprice){openPhotoPrice();return}
+  if(d.itemph){setItemPhoto(d.itemph);return}
+  if(d.pbook){openForm('rentals',{itemId:d.pbook});return}
+  if(d.psell){openForm('sales',{itemId:d.psell});return}
   if(d.receipt){const[coll,id]=d.receipt.split(':');openReceipt(coll,id);return}
   if(d.month){repMonth=shiftMonth(repMonth,+d.month);if(repMonth>today().slice(0,7))repMonth=today().slice(0,7);render();return}
   if(d.print){window.print();return}
