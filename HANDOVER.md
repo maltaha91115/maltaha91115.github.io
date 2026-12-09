@@ -4,7 +4,7 @@
 اللي بيكلّمك غالباً هو المالك (أخو صاحب المحل، `ahmed-elbaz84` على GitHub). مش مبرمج، فالرد يكون بالعامية المصرية وبكلام بسيط.
 
 ## الحالة (آخر تحديث 9 ديسمبر 2026)
-- **الإصدار 22 (9 ديسمبر 2026): إشعارات المدير متكتبة ومتجرّبة، بس مستخبية لحد ما الـ Worker يترفع على Cloudflare و`PUSH_URL` يتملى** (شوف قسم الإصدار 22).
+- **الإصدار 23 (9 ديسمبر 2026): إشعارات المدير اترفعت.** الـ Worker شغال على https://logy-push.atelier-logy.workers.dev (حساب Cloudflare الشخصي بتاع المالك) و`PUSH_URL` اتملى (شوف قسم الإصدار 22). فاضل التجربة على موبايل حقيقي.
 - **شغال على الحقيقي** على https://maltaha91115.github.io، من ريبو الأخ `maltaha91115/maltaha91115.github.io`. GitHub Pages بينشر من `main`. المالك `ahmed-elbaz84` مضاف Collaborator، وClaude GitHub App متثبّت على الريبو.
 - **Firebase:** مشروع `atelier-logy` على حساب جوجل بتاع الأخ (طه)، على خطة Spark المجانية. المالك **مش** عضو فيه. Email/Password شغال، و`maltaha91115.github.io` في Authorized domains، وFirestore Standard، والـ Rules هي اللي في `firestore.rules`. و`FB_CONFIG` في `index.html` متظبط، والمفتاح اتراجع على Google وطلع سليم.
 - **المحل اتجهّز:** الأخ دخل كمدير باسم «Taha ELbaz»، والشاشة كانت بتقول «متزامن مع كل الأجهزة». كود الاسترجاع معاه هو بس.
@@ -109,6 +109,7 @@
 - **اتجرّب:** الـ Worker في node بموبايلات وهمية (15 اختبار)، والتطبيق كامل على الـ emulator بـ Playwright (`channel:'chromium'`): مدير شغّل الإشعارات، وبياعة باعت من متصفح تاني، والإشعار اتفك على موبايل المدير وظهر «🛍️ بيعة جديدة · نوسه: بيع عباية سودا × 1 ... · فاضل منه 4»، والـ Worker ما شافش غير كلام متشفّر. **لسه ما اتجرّبش على موبايل حقيقي ولا على Cloudflare الحقيقي.**
 - **الآيفون:** لازم التطبيق يتثبّت على الشاشة الرئيسية، وiOS 16.4 أو أحدث.
 - **الخطوة الجاية (9 ديسمبر 2026):** المالك عمل حساب Cloudflare مجاني باسمه (مش حساب الشركة) ومفتاح API باسم `atelier-logy` من قالب «Edit Cloudflare Workers». اتعملت بيئة Claude اسمها **«Atelier Logy»**، والمالك هيحط المفتاح فيها كـ Network secret لـ `api.cloudflare.com` (Authorization: Bearer). في جلسة جديدة على البيئة دي: `NODE_USE_ENV_PROXY=1 node tools/push-worker/deploy.mjs`، وحط اللينك اللي بيطبعه في `PUSH_URL`، وزوّد الإصدار لـ 23 (`CACHE` و`APP_VERSION`)، وارفع على `main`. وبعدين طه يحدّث ويدوس «شغّل الإشعارات» و«جرّب إشعار».
+- **اتعمل (9 ديسمبر 2026، الإصدار 23):** الـ Worker اترفع على https://logy-push.atelier-logy.workers.dev بمفاتيح VAPID جديدة، واللينك اتحط في `PUSH_URL`. اتأكدنا من Cloudflare إن الـ Worker والـ KV والمفاتيح موجودين و`workers.dev` شغال (الجلسة نفسها ما تقدرش تفتح `workers.dev` علشان الشبكة). **فاضل:** طه يحدّث التطبيق على موبايله ويدوس «شغّل الإشعارات» و«جرّب إشعار»، وبعدين بياعة تبيع حاجة ويشوف الإشعار وصل.
 
 ## نسخة عرض من غير اسم المحل («حور»)
 - المالك طلب نسخة يعرضها على الناس من غير اسم أتيليه لوجي. اتعملت في ريبو المالك `ahmed-elbaz84/ahmed-elbaz84.github.io` في فولدر `shop/`، على https://ahmed-elbaz84.github.io/shop/ باسم «حور» (Hoor). بأمثلة بس، ومن غير Firebase. تفاصيلها في `shop/HANDOVER.md` هناك.
@@ -116,7 +117,7 @@
 
 ## الملفات
 - `index.html`: البرنامج كله في ملف واحد، ومفيش build.
-- `sw.js`: الشغل من غير نت، والـ network أولاً. **زوّد `CACHE` مع كل تعديل، وخلّي `APP_VERSION` في `index.html` نفس الرقم** (آخر رقم `logy-v22` / `APP_VERSION=22`). والصور والملفات اللي التطبيق محتاجها لازم تبقى في `FILES`.
+- `sw.js`: الشغل من غير نت، والـ network أولاً. **زوّد `CACHE` مع كل تعديل، وخلّي `APP_VERSION` في `index.html` نفس الرقم** (آخر رقم `logy-v23` / `APP_VERSION=23`). والصور والملفات اللي التطبيق محتاجها لازم تبقى في `FILES`.
 - `firestore.rules`: الـ Rules اللي في Firebase. **لو اتغيّرت هنا، الأخ لازم يلزقها بنفسه في Firebase ← Firestore ← Rules ← Publish.** إحنا ما عندناش دخول على Firebase.
 - `manifest.webmanifest`: التثبيت كتطبيق (`id`/`scope` = `/`).
 - `logo.jpg`، `logo-round.png`، `banner.jpg`، `icon-*.png`: من صور المالك.

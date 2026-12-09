@@ -1172,7 +1172,7 @@ function parseCmd(raw){
   return {type,preset:{itemId:best.id,qty,cost:total??best.cost,paid:paid??''}};
 }
 const APP_URL='https://maltaha91115.github.io';
-const APP_VERSION=22;   // keep equal to the number in sw.js CACHE ('logy-v22')
+const APP_VERSION=23;   // keep equal to the number in sw.js CACHE ('logy-v23')
 function openPerms(id){
   const u=REAL?MEM.find(m=>m.id===id):S.users.find(x=>x.id===id);if(!u)return;const p=normPerms(u.perms);
   $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><form class="sheet" id="frm" aria-label="صلاحيات ${esc(u.name)}"><h2>صلاحيات ${esc(u.name)}</h2>
@@ -1194,7 +1194,7 @@ const appPanel=()=>`<h3>التطبيق</h3><div class="panel">${isStandalone()?'
 /* ---------- phone notifications (Dec 2026): when a seller records a sale or a rental, the manager's phone rings like WhatsApp,
    even with the app closed. A free Cloudflare Worker (tools/push-worker) passes the message on. The text is locked with the
    shop key before it leaves this phone, so the Worker never sees the shop's numbers; sw.js on the manager's phone opens it. ---------- */
-const PUSH_URL='';   // https://logy-push.<name>.workers.dev once tools/push-worker is deployed; empty = the feature is hidden
+const PUSH_URL='https://logy-push.atelier-logy.workers.dev';   // https://logy-push.<name>.workers.dev once tools/push-worker is deployed; empty = the feature is hidden
 const PUSH_KINDS=[['sale','البيع'],['rent','حجز الفساتين'],['hand','تسليم ورجوع الفساتين'],['pay','الدفعات من العملاء'],['exp','المصروفات'],['buy','الوارد']];
 const PUSH_DEF=['sale','rent','hand'];
 const PUSH_OF={sales:'sale',rentals:'rent',hand:'hand',back:'hand',expenses:'exp',purchases:'buy'};
