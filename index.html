@@ -824,6 +824,7 @@ settings(){
   ${REAL?usersReal():usersDemo()}
   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-open="${REAL?'member':'users'}">+ مستخدم جديد</button><button class="btn" data-open="capital">رأس المال: ${money(S.capital)}</button></div>`:''}
   ${isMgr()?partnersPanel():''}
+  ${isMgr()?pushPanel():''}
   ${appPanel()}
   ${backupPanel()}
   ${REAL?accountPanel():`<h3>بيانات التجربة</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn danger" id="resetBtn">امسح الأمثلة وابدأ من الصفر</button><button class="btn" id="sampleBtn">رجّع بيانات الأمثلة</button></div>`}`;
@@ -968,7 +969,7 @@ function openForm(type,preset={},ctx){
       if(!f.opt&&(v[f.k]===''||(f.t==='number'&&!(v[f.k]>0))))return err.textContent=(f.t==='photo'?'صوّر ':'اكتب ')+f.l.replace(/ ?\(.*\)/,'').replace(/^صورة /,'');}
     const c=F.check&&F.check(v,ctx);if(c)return err.textContent=c;
     const res=F.save(v,ctx);if(res&&res.then){err.textContent='لحظة…';res.then(([txt,goTab])=>{closeForm();tab=goTab||tab;render();toast(txt)}).catch(x=>{err.textContent=x.message||String(x)});return}
-    const [txt,goTab]=res;logA(txt);save();closeForm();
+    const [txt,goTab]=res;logA(txt);save();notifyOp(type,txt,v,ctx);closeForm();
     tab=tabsFor().some(([k])=>k===goTab)?goTab:tab;render();toast('اتسجل: '+txt);
   };
   setTimeout(()=>{const first=frm.querySelector('input:not([type=date]),select');first&&first.focus()},50);
@@ -1171,7 +1172,7 @@ function parseCmd(raw){
   return {type,preset:{itemId:best.id,qty,cost:total??best.cost,paid:paid??''}};
 }
 const APP_URL='https://maltaha91115.github.io';
-const APP_VERSION=21;   // keep equal to the number in sw.js CACHE ('logy-v21')
+const APP_VERSION=22;   // keep equal to the number in sw.js CACHE ('logy-v22')
 function openPerms(id){
   const u=REAL?MEM.find(m=>m.id===id):S.users.find(x=>x.id===id);if(!u)return;const p=normPerms(u.perms);
   $('#sheetRoot').innerHTML=`<div class="sheet-bg" id="bg"><form class="sheet" id="frm" aria-label="صلاحيات ${esc(u.name)}"><h2>صلاحيات ${esc(u.name)}</h2>
@@ -1190,6 +1191,112 @@ function openPerms(id){
 }
 const appPanel=()=>`<h3>التطبيق</h3><div class="panel">${isStandalone()?'<div><span class="pill good">متثبّت على الجهاز ده</span></div>':'<div><button class="btn pri" data-install="1">ثبّت التطبيق على الموبايل</button></div>'}<div>إنت على الإصدار <b class="num">${APP_VERSION}</b>. التحديثات بتنزل لوحدها أول ما التطبيق يتفتح وفيه نت.</div>
   <div><button class="btn pri" id="updBtn">حدّث لآخر إصدار</button></div><div id="updMsg" class="hint" style="margin:0"></div></div>`;
+/* ---------- phone notifications (Dec 2026): when a seller records a sale or a rental, the manager's phone rings like WhatsApp,
+   even with the app closed. A free Cloudflare Worker (tools/push-worker) passes the message on. The text is locked with the
+   shop key before it leaves this phone, so the Worker never sees the shop's numbers; sw.js on the manager's phone opens it. ---------- */
+const PUSH_URL='';   // https://logy-push.<name>.workers.dev once tools/push-worker is deployed; empty = the feature is hidden
+const PUSH_KINDS=[['sale','البيع'],['rent','حجز الفساتين'],['hand','تسليم ورجوع الفساتين'],['pay','الدفعات من العملاء'],['exp','المصروفات'],['buy','الوارد']];
+const PUSH_DEF=['sale','rent','hand'];
+const PUSH_OF={sales:'sale',rentals:'rent',hand:'hand',back:'hand',expenses:'exp',purchases:'buy'};
+const PUSH_TITLE={sale:'🛍️ بيعة جديدة',rent:'👗 حجز فستان',hand:'👗 تسليم / رجوع فستان',pay:'💵 دفعة من عميل',exp:'🧾 مصروف',buy:'📦 وارد جديد'};
+const WP={busy:'',msg:'',failed:false,refreshed:false};
+const wpOn=()=>!!PUSH_URL&&REAL&&!!SESSION;
+const wpIos=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const wpCan=()=>window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const wpKinds=()=>{try{const k=JSON.parse(ls.get(RK+'pushkinds'));if(Array.isArray(k))return k}catch(e){}return PUSH_DEF};
+function wpState(){if(wpIos()&&!isStandalone())return 'ios';if(!wpCan())return 'no';if(Notification.permission==='denied')return 'blocked';
+  return ls.get(RK+'push')==='1'&&Notification.permission==='granted'?'on':'off'}
+const wpB64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+// this phone's copy of the shop key for sw.js (the same key already sits in localStorage while signed in)
+function wpKeyStore(raw){return new Promise(ok=>{try{const q=indexedDB.open('logy-push',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');
+  q.onsuccess=()=>{try{const t=q.result.transaction('k','readwrite');raw?t.objectStore('k').put(raw,'shop'):t.objectStore('k').delete('shop');t.oncomplete=()=>ok(true);t.onerror=()=>ok(false)}catch(e){ok(false)}};q.onerror=()=>ok(false)}catch(e){ok(false)}})}
+async function wpPost(route,body){
+  const u=SYNC.auth&&SYNC.auth.currentUser;if(!u)return {error:'no-sign-in'};
+  const r=await fetch(PUSH_URL+route,{method:'POST',headers:{Authorization:'Bearer '+await u.getIdToken(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  return r.json().catch(()=>({error:'http-'+r.status}))}
+const WP_STEPS={perm:'إذن الإشعارات',sw:'تجهيز التطبيق',key:'الاتصال بسيرفر الإشعارات',sub:'تسجيل الموبايل عند خدمة الإشعارات (جوجل أو أبل)',save:'حفظ الموبايل في السيرفر'};
+function wpLimit(step,p,ms){WP.busy=step;return Promise.race([p,new Promise((_,no)=>setTimeout(()=>{const e=new Error('timeout');e.name='Timeout';no(e)},ms))])}
+async function wpSubscribe(ask){
+  if(ask&&Notification.permission==='default'){
+    // some phones (Samsung Internet as an installed app) never answer: wait 15 s, then subscribe() asks by itself
+    const p=await wpLimit('perm',new Promise(res=>{try{const q=Notification.requestPermission(res);if(q&&q.then)q.then(res,()=>res('default'))}catch(e){res('default')}}),15000).catch(()=>'default');
+    if(p==='denied')return {error:'blocked'};
+  }else if(Notification.permission==='denied')return {error:'blocked'};
+  else if(!ask&&Notification.permission!=='granted')return {error:'not-allowed'};
+  const reg=await wpLimit('sw',(async()=>{if(!await navigator.serviceWorker.getRegistration())await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});return navigator.serviceWorker.ready})(),20000);
+  const want=wpB64u(await wpLimit('key',fetch(PUSH_URL+'/vapid',{cache:'no-store'}).then(r=>r.json()).then(d=>d.key),20000));
+  const sub=await wpLimit('sub',(async()=>{let x=await reg.pushManager.getSubscription();
+    if(x&&x.options&&x.options.applicationServerKey){const have=new Uint8Array(x.options.applicationServerKey);if(have.length!==want.length||have.some((b,i)=>b!==want[i])){await x.unsubscribe().catch(()=>{});x=null}}
+    return x||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:want})})(),30000);
+  await wpKeyStore(await CR.exp(SYNC.key));
+  const dev=(navigator.userAgent.match(/\(([^;)]+)/)||[,''])[1];
+  const r=await wpLimit('save',wpPost('/subscribe',{sub:sub.toJSON(),device:dev,kinds:wpKinds()}),30000);WP.busy='';
+  if(r&&r.ok){ls.set(RK+'push','1');if(r.kinds)ls.set(RK+'pushkinds',JSON.stringify(r.kinds))}
+  return r}
+function wpDiag(step,err){try{fetch(PUSH_URL+'/diag',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({step,err,v:APP_VERSION,ua:navigator.userAgent,app:isStandalone(),perm:'Notification' in window?Notification.permission:'-'})}).catch(()=>{})}catch(e){}}
+const wpOtherBrowser=()=>{const ua=navigator.userAgent;return /Android/.test(ua)&&(/SamsungBrowser|MiuiBrowser|HeyTapBrowser|OPR\/|UCBrowser|HuaweiBrowser|YaBrowser|EdgA|Firefox/.test(ua)||!/Chrome\//.test(ua))};
+const wpChromeLink=()=>'intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end';
+function wpAllowHow(){const ua=navigator.userAgent;
+  if(/SamsungBrowser/.test(ua))return 'في متصفح سامسونج: القايمة ☰ ← الإعدادات ← «المواقع والتنزيلات» ← «الإشعارات» وشغّلها واسمح للموقع ده. وبعدين من إعدادات الموبايل ← التطبيقات ← Samsung Internet ← الإشعارات ← تشغيل. وارجع هنا ودوس «شغّل» تاني.';
+  if(/Android/.test(ua))return 'افتح إعدادات الموبايل ← التطبيقات ← Chrome ← الإشعارات ← تشغيل. وفي Chrome: ⋮ ← الإعدادات ← إعدادات المواقع ← الإشعارات، واسمح للموقع ده. وارجع هنا ودوس «شغّل» تاني.';
+  if(wpIos())return 'افتح إعدادات الآيفون ← الإشعارات ← أتيليه لوجي ← السماح بالإشعارات.';
+  return 'اسمح بالإشعارات للموقع ده من إعدادات المتصفح، وبعدين دوس «شغّل» تاني.'}
+const WP_ERR={'blocked':'الإشعارات ممنوعة للتطبيق ده على الموبايل ده.','not-allowed':'ما اتسمحش بالإشعارات. جرّب تاني واختار «سماح».','no-sign-in':'لازم نت، وادخل تاني لو طلب منك.'};
+async function wpTurnOn(){
+  WP.msg='';WP.failed=false;WP.busy='perm';render();wpDiag('start','');
+  let r;try{r=await wpSubscribe(true)}catch(e){r={error:((e&&e.name)||'error')+(e&&e.message&&e.message!=='timeout'?': '+e.message:'')}}
+  const step=WP.busy;WP.busy='';
+  if(r&&r.ok){toast('الإشعارات اشتغلت على الموبايل ده ✓');wpPost('/send',{kind:'test'}).catch(()=>{});wpDiag('done','');WP.refreshed=true}
+  else{const err=(r&&r.error)||'error';const noPerm=Notification.permission!=='granted';
+    WP.msg=noPerm&&!WP_ERR[err]?'ما اشتغلتش: الموبايل ما طلعش طلب «السماح بالإشعارات». '+(wpOtherBrowser()?'الأسهل: دوس «افتح في Chrome» تحت، وشغّلها من هناك. أو: ':'')+wpAllowHow()
+      :(WP_ERR[err]||`ما اشتغلتش. وقفت عند «${WP_STEPS[step]||step||'?'}» (${String(err).slice(0,80)}).`)+(/NotAllowed|blocked|not-allowed/.test(err)?' '+wpAllowHow():step==='sub'||step==='key'?' اتأكد إن فيه نت وجرّب تاني.':'');
+    WP.failed=true;wpDiag(step,String(err).slice(0,200))}
+  render()}
+async function wpTurnOff(){
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+    if(sub){await wpPost('/unsubscribe',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe().catch(()=>{})}}catch(e){}
+  ls.set(RK+'push','');await wpKeyStore(null);toast('الإشعارات اتقفلت على الموبايل ده');render()}
+function wpTest(){wpPost('/send',{kind:'test'}).then(r=>{
+  if(r&&r.sent)toast('اتبعت إشعار تجربة، هيظهر فوق في الموبايل');else if(r&&r.phones===0)toast('الموبايل ده مش متسجل. دوس «شغّل الإشعارات» تاني.');else toast('ما اتبعتش. اتأكد إن فيه نت.')},()=>toast('ما اتبعتش. اتأكد إن فيه نت.'))}
+// once per opening: tell the Worker this phone's subscription again (the push service can change it) and keep the key copy fresh
+function wpRefresh(){if(!wpOn()||WP.refreshed||!SYNC.key||wpState()!=='on')return;WP.refreshed=true;
+  wpSubscribe(false).then(r=>{if(!(r&&r.ok))WP.refreshed=false},()=>{WP.refreshed=false}).finally(()=>{WP.busy=''})}
+// the sending side: every phone (seller or manager) tells the managers' phones about what it just recorded
+function wpQueue(){try{return JSON.parse(ls.get(RK+'pushq'))||[]}catch(e){return []}}
+async function wpFlush(){if(!wpOn()||!navigator.onLine||!SYNC.auth||!SYNC.auth.currentUser)return;
+  const q=wpQueue();if(!q.length)return;ls.set(RK+'pushq','[]');const left=[];
+  for(const m of q){try{const r=await wpPost('/send',m);if(!(r&&r.ok)&&!(r&&/bad-/.test(r.error||'')))left.push(m)}catch(e){left.push(m)}}
+  if(left.length)ls.set(RK+'pushq',JSON.stringify([...left,...wpQueue()].slice(-30)))}
+async function notifyOp(type,txt,v,ctx){
+  if(!wpOn()||!SYNC.key)return;
+  const kind=type==='pay'?(ctx&&ctx.coll!=='purchases'?'pay':'buy'):type==='suppay'?'buy':type==='payout'?'exp':PUSH_OF[type];if(!kind)return;
+  let b=`${me().name}: ${txt}`;
+  if(type==='sales'&&v&&v.itemId){const n=stock(v.itemId);b+=n>0?` · فاضل منه ${n}`:' · خلص من المخزن'}
+  try{const m={kind,...await CR.enc(SYNC.key,JSON.stringify({t:PUSH_TITLE[kind],b:b.slice(0,300)}))};
+    ls.set(RK+'pushq',JSON.stringify([...wpQueue(),m].slice(-30)));wpFlush()}catch(e){}}
+function pushPanel(){
+  if(!wpOn())return '';
+  const st=wpState(),k=wpKinds();
+  const head=`<h3>إشعارات على الموبايل</h3><p class="hint">لما أي بياع يبيع أو يأجّر، يوصلك إشعار فوق في الموبايل زي الواتساب، حتى والتطبيق مقفول. التفاصيل بتتقفل بمفتاح المحل قبل ما تطلع، فمحدش غير موبايلك يقدر يقراها.</p>`;
+  let body;
+  if(st==='ios')body=`<div>على الآيفون لازم تثبّت التطبيق الأول: من Safari دوس زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»، وافتحه من الأيقونة، وارجع هنا. (محتاج iOS 16.4 أو أحدث)</div>`;
+  else if(st==='no')body=`<div>المتصفح ده ما بيدعمش الإشعارات. افتح التطبيق من Chrome.</div>${wpOtherBrowser()?`<div><a class="btn pri" href="${wpChromeLink()}">افتح في Chrome</a></div>`:''}`;
+  else if(WP.busy)body=`<div><span class="pill">لحظة… ${esc(WP_STEPS[WP.busy]||'')}</span></div><div class="hint" style="margin:0">لو الموبايل سألك «السماح بالإشعارات؟» اختار «سماح».</div>`;
+  else if(st==='on')body=`<div><span class="pill good">شغالة على الموبايل ده ✓</span></div>
+    <div>يوصلني إشعار عن:</div><div>${PUSH_KINDS.map(([x,l])=>`<label class="check"><input type="checkbox" data-pushkind="${x}" ${k.includes(x)?'checked':''}> ${l}</label>`).join('')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="wpTest">جرّب إشعار</button><button class="btn" id="wpOff">اقفل الإشعارات على الموبايل ده</button></div>
+    <div class="hint" style="margin:0">مش هيوصلك إشعار عن حاجة إنت اللي سجّلتها. ولو عندك أكتر من موبايل، شغّلها على كل واحد.</div>`;
+  else body=`<div><button class="btn pri" id="wpOn">شغّل الإشعارات على الموبايل ده</button></div>
+    ${st==='blocked'?`<div class="err" style="margin:0">الإشعارات ممنوعة هنا. ${esc(wpAllowHow())}</div>`:''}
+    ${WP.msg?`<div class="err" style="margin:0">${esc(WP.msg)}</div>`:''}
+    ${(WP.failed||st==='blocked')&&wpOtherBrowser()?`<div><a class="btn" href="${wpChromeLink()}">افتح في Chrome (أضمن للإشعارات)</a></div><div class="hint" style="margin:0">في Chrome: ادخل باسمك، ودوس «شغّل الإشعارات» من هناك. وثبّت التطبيق من ⋮ ← «إضافة إلى الشاشة الرئيسية».</div>`:''}`;
+  return head+`<div class="panel">${body}</div>`}
+function wpWire(){
+  const on=$('#wpOn');if(on)on.onclick=wpTurnOn;const off=$('#wpOff');if(off)off.onclick=wpTurnOff;const t=$('#wpTest');if(t)t.onclick=wpTest;
+  document.querySelectorAll('[data-pushkind]').forEach(c=>c.onchange=()=>{const ks=[...document.querySelectorAll('[data-pushkind]')].filter(x=>x.checked).map(x=>x.dataset.pushkind);
+    ls.set(RK+'pushkinds',JSON.stringify(ks));wpPost('/prefs',{kinds:ks}).then(r=>toast(r&&r.ok?'اتحفظ':'ما اتحفظش، اتأكد من النت'),()=>toast('ما اتحفظش، اتأكد من النت'))})}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const t=e.data&&e.data.goTab;if(t&&tabsFor().some(([k])=>k===t))goTab(t)});
+addEventListener('online',()=>wpFlush());
 async function latestVersion(){const t=await (await fetch('sw.js?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/logy-v(\d+)/);return m?+m[1]:0}
 async function checkUpdate(manual){
   const msg=$('#updMsg');if(manual&&msg)msg.textContent='بيدوّر على تحديث…';
@@ -1258,7 +1365,7 @@ function openVoice(){
   const setMic=()=>{const m=$('#vmic');if(!m)return;m.classList.toggle('on',on);$('#vstat').textContent=on?'بسمعك… اتكلم وأنا هفهم لما تسكت':'دوس على المايك واتكلم'};
   const commit=()=>{stopCd();let n=0;const done=[];
     ops.forEach(o=>{if(!o.v||o.saved)return;const F=FORMS[o.type];const c=F.check&&F.check(o.v);if(c){o.err=c;delete o.v;return}
-      const [txt,goTab]=F.save(o.v);logA(txt);o.saved=true;n++;done.push(goTab)});
+      const [txt,goTab]=F.save(o.v);logA(txt);notifyOp(o.type,txt,o.v);o.saved=true;n++;done.push(goTab)});
     if(n){save();if(done.length===1&&tabsFor().some(([k])=>k===done[0]))tab=done[0];render();toast(n===1?'اتسجلت العملية':`اتسجلت ${n} عمليات، كل واحدة في مكانها`)}
     if(ops.every(o=>o.saved)){closeForm();return}
     show(true)};
@@ -1332,6 +1439,7 @@ const SYNC={
       if(m.role!==SESSION.role||m.name!==SESSION.name||JSON.stringify(m.perms||null)!==JSON.stringify(SESSION.perms||null)){const pc=SESSION.role!=='manager'&&JSON.stringify(m.perms||null)!==JSON.stringify(SESSION.perms||null);SESSION.role=m.role;SESSION.name=m.name;SESSION.perms=m.perms||null;if(pc)toast('المدير غيّر صلاحياتك');ls.set(RK+'session',JSON.stringify(SESSION));this.watchMembers();render()}
     },()=>{}));
     this.watchMembers();
+    setTimeout(()=>{wpRefresh();wpFlush()},3000);
     this.unsubs.push(db.collection('recs').onSnapshot({includeMetadataChanges:true},sn=>{this.chain=this.chain.then(()=>this.onSnap(sn)).catch(e=>console.error(e))},e=>{toast('مشكلة في المزامنة: '+fbErr(e));this.live=false;syncUI()}));
   },
   watchMembers(){if(this.memUnsub){this.memUnsub();this.memUnsub=null}MEM=[];
@@ -1427,7 +1535,10 @@ const SYNC={
     this.unsubs.forEach(f=>f());this.unsubs=[];if(this.memUnsub)this.memUnsub();
     if(SESSION)ls.set(RK+'key_'+SESSION.uid,'');['session','cache','synced'].forEach(k=>ls.set(RK+k,''));
     const done=()=>{if(msg)ls.set(RK+'msg',msg);location.reload()};
-    if(this.auth)this.auth.signOut().then(done,done);else done()},
+    const out=()=>{if(this.auth)this.auth.signOut().then(done,done);else done()};
+    // this phone stops getting notifications and forgets its copy of the shop key (the Worker drops the gone subscription by itself)
+    ls.set(RK+'push','');ls.set(RK+'pushq','');
+    Promise.race([Promise.all([wpKeyStore(null),navigator.serviceWorker?navigator.serviceWorker.getRegistration().then(r=>r&&r.pushManager&&r.pushManager.getSubscription()).then(x=>x&&x.unsubscribe()):0]).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]).then(out,out)},
 };
 
 /* ---------- login / first-time setup screen ---------- */
@@ -1517,6 +1628,7 @@ function render(){
   const ab=$('#autoBak');if(ab){ab.onchange=()=>{ls.set(RK+'autobak',ab.checked?'1':'0');if(ab.checked)autoBackup(true)};$('#bakNow').onclick=()=>downloadBackup();$('#csvNow').onclick=downloadCSV;
     const rf=$('#restoreFile');if(rf)rf.onchange=()=>restoreFrom(rf.files[0])}
   const ub=$('#updBtn');if(ub)ub.onclick=()=>checkUpdate(true);
+  wpWire();
   const lo=$('#logoutBtn');if(lo)lo.onclick=()=>{if(!lo.classList.contains('armed')){lo.classList.add('armed');lo.textContent=SYNC.pending?'فيه حاجات لسه ما اترفعتش! دوس تاني للخروج':'متأكد؟ دوس تاني';return}SYNC.logout()};
   const sc=$('#showCode');if(sc)sc.onclick=async()=>{$('#codeBox').innerHTML=`<p class="hint">الكود ده بيفتح بيانات المحل لو المدير نسي الباسورد. اكتبه في ورقة وشيله في مكان أمان، وما تبعتهوش لحد.</p><div class="code">${esc(await SYNC.recoveryCode())}</div>`};
 }
